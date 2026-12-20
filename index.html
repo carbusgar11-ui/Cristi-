@@ -120,6 +120,34 @@ button{cursor:pointer}
 .pieza>p{margin:0 0 10px;font-size:15px;color:var(--suave);font-style:italic}
 select{background:transparent;color:var(--texto)}
 .campo select option{color:#2A2420;background:#F2E6D0}
+/* papel con textura y etiqueta recién colgada */
+.etiqueta{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .32 0 0 0 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:180px 180px}
+.etiqueta.colgando{transform-origin:28px 28px;animation:colgar 1.1s cubic-bezier(.3,.6,.3,1)}
+@keyframes colgar{0%{rotate:14deg;translate:0 -10px;opacity:0}25%{rotate:-7deg;translate:0 0;opacity:1}50%{rotate:4deg}72%{rotate:-2deg}100%{rotate:0deg}}
+@media (prefers-reduced-motion:reduce){.etiqueta.colgando{animation:none}}
+/* portada */
+.cabecera-diario{margin:0}
+.cabecera-diario .linea-sup{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;color:var(--suave)}
+.cabecera-diario .linea-sup button{min-height:44px;background:none;border:0;padding:0;font-size:10px;color:var(--suave);text-decoration:underline;text-underline-offset:3px}
+.cabecera-diario h1{margin:6px 0 0;padding:10px 0 8px;border-top:3px double var(--texto);border-bottom:1px solid var(--texto);font-family:'Fraunces',Georgia,serif;font-size:38px;line-height:1;font-weight:700;letter-spacing:-.01em;text-transform:none}
+.cabecera-diario .fecha{display:block;margin-top:6px;font-size:10px;color:var(--suave)}
+.titular{margin-top:22px}
+.titular .antetitulo{font-size:11px;color:var(--acento);font-weight:700}
+.titular h2{margin:6px 0 0;font-size:31px;line-height:1.08;font-weight:700;overflow-wrap:anywhere}
+.titular p{margin:8px 0 0;font-size:17px;font-style:italic;color:var(--suave)}
+.columnas{display:grid;grid-template-columns:1fr 1fr;margin-top:22px;border-top:1px solid var(--linea);border-bottom:1px solid var(--linea)}
+.columnas>div{padding:14px 12px 14px 0}
+.columnas>div+div{padding-left:12px;border-left:1px solid var(--linea)}
+.columnas h3{margin:0 0 8px;font-size:10px;color:var(--suave);font-weight:400}
+.columnas b{display:block;font-family:'Martian Mono',ui-monospace,Menlo,monospace;font-size:16px;line-height:1.2}
+.columnas small{display:block;font-size:13px;font-style:italic;color:var(--suave);margin:2px 0 10px}
+.columnas a,.columnas button.ir{background:none;border:0;padding:0;color:var(--texto);font-size:10px;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.aviso-fijo{margin:18px 0 0;padding:12px 14px;border:1px solid var(--acento);font-size:15px;line-height:1.4}
+.aviso-fijo strong{display:block;font-family:'Martian Mono',ui-monospace,Menlo,monospace;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--acento);margin-bottom:4px}
+.aviso-fijo ol{margin:6px 0 0;padding-left:20px}
+.aviso-fijo .btn{margin-top:10px}
+.volver{min-height:44px;background:none;border:0;padding:0;margin-bottom:6px;font-size:11px;color:var(--suave);text-decoration:underline;text-underline-offset:3px}
+.nota-honesta{margin:12px 0 0;font-size:14px;font-style:italic;color:var(--suave);border-left:3px solid var(--acento);padding-left:10px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -269,9 +297,12 @@ function fraseDeHoy(){
 
 /* ---------- piezas visuales ---------- */
 var giros=[-0.9,0.6,-0.4,0.8,-0.2], izq=[0,14,4,18,8], der=[16,0,10,4,20];
+var conocidas=null;
+function conocerTodo(){conocidas={};LISTAS.forEach(function(k){DB[k].forEach(function(x){if(x&&x.id)conocidas[x.id]=1;});});}
 function etiqueta(id,hijos,cls){
-  var k=hash(id)%5;
-  var e=el('article',{cls:'etiqueta'+(cls?' '+cls:'')});
+  var k=hash(id)%5,nueva=false;
+  if(conocidas&&!/^(frase|q)/.test(id)&&!conocidas[id]){nueva=true;conocidas[id]=1;}
+  var e=el('article',{cls:'etiqueta'+(cls?' '+cls:'')+(nueva?' colgando':'')});
   e.style.transform='rotate('+giros[k]+'deg)';e.style.marginLeft=izq[k]+'px';e.style.marginRight=der[k]+'px';
   e.appendChild(el('span',{cls:'agujero','aria-hidden':'true'}));
   hijos.forEach(function(h){if(h)e.appendChild(h);});
@@ -300,20 +331,21 @@ function cerrarHoja(){dato('hoja').hidden=true;vaciar(dato('hojaInt'));}
 
 /* ---------- vistas ---------- */
 var vistaActual='inicio';
-var VISTAS=[['seguridad','Seguridad'],['inicio','Inicio'],['notas','Notas'],['vuelos','Fly Maktub'],['ropa','Tela Chanel'],['michi','Michi']];
-var sub={michi:'cuentas'};
+var VISTAS=[['inicio','Inicio'],['notas','Notas'],['vuelos','Fly Maktub'],['ropa','Tela Chanel'],['michi','Michi'],['pollito','Pollito'],['seguridad','Seguridad']];
+var sub={michi:'cuentas',pollito:'documentos'};
 
 function ir(v,noScroll){
   vistaActual=v;
   var nav=dato('nav');vaciar(nav);
   VISTAS.forEach(function(x){
+    if(x[0]==='seguridad')return;
     var b=el('button',{type:'button',cls:'mono',text:x[1],onclick:function(){ir(x[0]);}});
     if(x[0]===v)b.setAttribute('aria-current','page');
     nav.appendChild(b);
   });
   aplicarPaleta(v);
   var cont=dato('vista');vaciar(cont);
-  ({seguridad:vSeguridad,inicio:vInicio,notas:function(c){c.appendChild(cabecera('Notas'));vNotas(c);},vuelos:vVuelos,ropa:vRopa,michi:vMichi})[v](cont);
+  ({seguridad:vSeguridad,inicio:vInicio,notas:function(c){c.appendChild(cabecera('Notas'));vNotas(c);},vuelos:vVuelos,ropa:vRopa,michi:vMichi,pollito:vPollito})[v](cont);
   if(!noScroll)window.scrollTo(0,0);
 }
 function refrescar(){var y=window.scrollY;ir(vistaActual,true);window.scrollTo(0,y);}
@@ -328,7 +360,10 @@ function totalesDinero(){
     if(f.pagada)return;var fe=parseFecha(f.vence);
     if(fe&&fe.getMonth()===hoy.getMonth()&&fe.getFullYear()===hoy.getFullYear())porPagar+=Number(f.importe)||0;
   });
-  return {saldo:saldo,ahorrado:ahorrado,porPagar:porPagar};
+  var fijos=0;
+  DB.financiaciones.forEach(function(x){if(cuotasRestantes(x.fin)!==0)fijos+=Number(x.cuota)||0;});
+  DB.contratos.forEach(function(x){var d=diasHasta(x.fin);if(d===null||d>=0)fijos+=Number(x.importe)||0;});
+  return {saldo:saldo,ahorrado:ahorrado,porPagar:porPagar,fijos:fijos};
 }
 function textoVence(d,vence){
   if(d===null)return '';
@@ -338,28 +373,63 @@ function textoVence(d,vence){
   if(d<=7)return 'Vence en '+d+' días.';
   return 'Vence el '+fechaCorta(vence)+'.';
 }
+function instalada(){try{return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){return false;}}
+function esIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function avisoInstalar(){
+  var pasos=esIOS()?['Abre esta página en Safari.','Pulsa Compartir (el cuadrado con la flecha).','Elige «Añadir a pantalla de inicio».']
+    :['Pulsa el menú ⋮ del navegador.','Elige «Instalar app» o «Añadir a pantalla de inicio».'];
+  var ol=el('ol');pasos.forEach(function(t){ol.appendChild(el('li',{text:t}));});
+  return el('div',{cls:'aviso-fijo',role:'note'},el('strong',{text:'Instálala en la pantalla de inicio'}),
+    'Así abre como una app y el móvil no borra lo que guardas aunque pases días sin entrar.',ol);
+}
+function avisoCopia(){
+  var dias=DB.copia?Math.floor((Date.now()-DB.copia)/86400000):null;
+  return el('div',{cls:'aviso-fijo',role:'note'},el('strong',{text:'Copia de seguridad'}),
+    dias===null?'Aún no has hecho ninguna copia. Si pierdes el móvil, lo pierdes todo.':'Tu última copia es de hace '+dias+' días.',
+    el('div',null,boton('Hacer copia ahora','grande',exportar)));
+}
+function proximoViaje(){
+  var v=DB.vuelos.filter(function(x){var d=diasHasta(x.ida);return d!==null&&d>=0;}).sort(function(a,b){return a.ida<b.ida?-1:1;});
+  return v[0]||null;
+}
+function numeroEdicion(){var d=hoyMedianoche(),i=new Date(d.getFullYear(),0,1);return Math.round((d-i)/86400000)+1;}
 function vInicio(c){
-  c.appendChild(cabecera('Primera noticia'));
-  c.appendChild(el('p',{cls:'sub',text:fechaLarga()}));
+  var h=hoyMedianoche();
+  c.appendChild(el('header',{cls:'cabecera-diario'},
+    el('div',{cls:'linea-sup mono'},el('span',{text:'Edición única · Nº '+numeroEdicion()}),
+      el('button',{type:'button',cls:'mono',text:'Seguridad',onclick:function(){ir('seguridad');}})),
+    el('h1',{text:'Primera noticia'}),
+    el('span',{cls:'fecha mono',text:fechaLarga()+' de '+h.getFullYear()})));
   if(avisoInicio){c.appendChild(el('p',{cls:'msg',role:'status',text:avisoInicio}));avisoInicio='';}
-  c.appendChild(el('section',{cls:'frase','aria-label':'Frase de hoy'},
-    etiqueta('frase'+fraseDeHoy(),[el('span',{cls:'mono rotulo',text:'Para hoy'}),el('blockquote',{text:fraseDeHoy()}),el('div',{style:'height:14px'})])));
-  c.appendChild(seccionPreguntas());
-  var av=avisos();
-  c.appendChild(el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'Avisos'})));
-  var p=c.lastChild;
-  if(!av.length){p.appendChild(el('p',{text:'Nada urgente a la vista. Respira.'}));}
-  else{var la=el('div',{cls:'lista',style:'margin-top:10px'});p.appendChild(la);av.forEach(function(a){
-    la.appendChild(etiqueta(a.id,[el('span',{cls:'mono rotulo',text:a.cat}),el('h2',{text:a.titulo}),a.grande?el('p',{cls:'grande',text:a.grande}):null,
-      el('span',{cls:'estado mono'+(a.d<=0?' ya':''),text:a.texto}),el('div',{style:'height:12px'})]));
-  });}
-  var t=totalesDinero();
-  if(DB.cuentas.length||DB.metas.length){
-    c.appendChild(el('div',{cls:'resumen'},
-      el('div',null,el('b',{text:eur(t.saldo)}),el('span',{cls:'mono',text:'En cuentas'})),
-      el('div',null,el('b',{text:eur(t.ahorrado)}),el('span',{cls:'mono',text:'Ahorrado'})),
-      el('div',null,el('b',{text:eur(t.porPagar)}),el('span',{cls:'mono',text:'Por pagar este mes'}))));
+  if(!instalada())c.appendChild(avisoInstalar());
+  var tieneDatos=LISTAS.some(function(k){return DB[k].length;});
+  if(tieneDatos&&(!DB.copia||Date.now()-DB.copia>15*86400000))c.appendChild(avisoCopia());
+  var av=avisos(),top=av[0];
+  c.appendChild(el('section',{cls:'titular','aria-label':'Titular'},
+    el('span',{cls:'antetitulo mono',text:top?top.cat:'Hoy'}),
+    el('h2',{text:top?top.titulo+(top.grande?' · '+top.grande:''):'Sin titulares: día tranquilo.'}),
+    el('p',{text:top?top.texto:'Nada vence en los próximos días. Respira.'})));
+  var t=totalesDinero(),v=proximoViaje();
+  c.appendChild(el('div',{cls:'columnas'},
+    el('div',null,el('h3',{cls:'mono',text:'Dinero del mes'}),
+      el('b',{text:eur(t.porPagar)}),el('small',{text:'facturas por pagar'}),
+      el('b',{text:eur(t.fijos)}),el('small',{text:'fijos al mes'}),
+      el('button',{type:'button',cls:'ir mono',text:'Ir a Michi',onclick:function(){ir('michi');}})),
+    el('div',null,el('h3',{cls:'mono',text:'Próximo viaje'}),
+      v?el('b',{text:v.a}):el('b',{text:'—'}),
+      el('small',{text:v?(function(){var d=diasHasta(v.ida);return (d===0?'sale hoy':d===1?'sale mañana':'en '+d+' días')+' · '+fechaCorta(v.ida);})():'ninguno a la vista'}),
+      el('button',{type:'button',cls:'ir mono',text:'Ir a Fly Maktub',onclick:function(){ir('vuelos');}}))));
+  c.appendChild(el('section',{cls:'frase','aria-label':'Opinión'},
+    etiqueta('frase'+fraseDeHoy(),[el('span',{cls:'mono rotulo',text:'Opinión · para hoy'}),el('blockquote',{text:fraseDeHoy()}),el('div',{style:'height:14px'})])));
+  if(av.length>1){
+    var p=el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'Más avisos'}));c.appendChild(p);
+    var la=el('div',{cls:'lista',style:'margin-top:10px'});p.appendChild(la);
+    av.slice(1).forEach(function(a){
+      la.appendChild(etiqueta(a.id,[el('span',{cls:'mono rotulo',text:a.cat}),el('h2',{text:a.titulo}),a.grande?el('p',{cls:'grande',text:a.grande}):null,
+        el('span',{cls:'estado mono'+(a.d<=0?' ya':''),text:a.texto}),el('div',{style:'height:12px'})]));
+    });
   }
+  c.appendChild(seccionPreguntas());
 }
 
 /* --- Preguntas: busca en todo lo guardado --- */
@@ -381,7 +451,7 @@ function fichas(){
   DB.financiaciones.forEach(function(x){
     var r=cuotasRestantes(x.fin),a=[];
     if(x.fin)a.push((r===0?'Terminaste de pagarlo el ':'La última cuota es el ')+fechaCorta(x.fin)+'.');else a.push('No tiene apuntada la fecha de la última cuota.');
-    if(r)a.push('Quedan unas '+r+' cuotas.');
+    if(r)a.push('Quedan unas '+r+' cuotas: te faltan unos '+eur(r*(Number(x.cuota)||0))+' por pagar.');
     a.push(eur(x.cuota)+' al mes'+(x.dia?', se cobra el día '+x.dia:'')+'.');
     f('Financiación prestamo plazos cuota',x.id,[x.nombre,x.con,x.nota].join(' '),x.nombre,a.join(' '));});
   DB.contratos.forEach(function(x){f('Contrato',x.id,[x.nombre,x.con,x.nota].join(' '),x.nombre,(x.fin?'Termina o se renueva el '+fechaCorta(x.fin)+'.':'Sin fecha de fin.')+(x.importe!=null?' '+eur(x.importe)+' al mes.':''));});
@@ -395,6 +465,30 @@ function fichas(){
   DB.ropa.forEach(function(x){f('Ropa prenda Tela Chanel',x.id,[x.busqueda,x.tienda].join(' '),x.busqueda,(x.tienda||'')+(x.talla?' · talla '+x.talla:'')+(x.precio!=null?' · '+eur(x.precio):''));});
   return out;
 }
+function enEsteMes(fecha){var f=parseFecha(fecha),h=hoyMedianoche();return f&&f.getMonth()===h.getMonth()&&f.getFullYear()===h.getFullYear();}
+function intenciones(q){
+  var n=norm(q),out=[];
+  if(/(este|del|cada) mes|mensual|al mes|fijos/.test(n)&&/(cuanto|gasto|pago|pagar|fijos|total)/.test(n)&&!/vence|caduca|toca/.test(n)){
+    var t=totalesDinero(),l=[];
+    DB.financiaciones.forEach(function(x){if(cuotasRestantes(x.fin)!==0)l.push(x.nombre+': '+eur(x.cuota));});
+    DB.contratos.forEach(function(x){var d=diasHasta(x.fin);if(x.importe!=null&&(d===null||d>=0))l.push(x.nombre+': '+eur(x.importe));});
+    out.push({id:'fijos',cat:'Michi',titulo:'Pagas '+eur(t.fijos)+' fijos al mes',resp:(l.length?l.join(' · ')+'. ':'')+'Facturas por pagar este mes: '+eur(t.porPagar)+'.'});
+  }
+  if(/(vence|caduca|toca|pagar|pendiente).*(este mes|mes)|(este mes).*(vence|caduca|toca|pagar)/.test(n)){
+    var l2=[];
+    DB.facturas.forEach(function(x){if(!x.pagada&&enEsteMes(x.vence))l2.push(x.concepto+' ('+eur(x.importe)+') el '+fechaCorta(x.vence));});
+    DB.contratos.forEach(function(x){if(enEsteMes(x.fin))l2.push(x.nombre+' termina el '+fechaCorta(x.fin));});
+    DB.financiaciones.forEach(function(x){if(enEsteMes(x.fin))l2.push('última cuota de '+x.nombre+' el '+fechaCorta(x.fin));});
+    DB.documentos.forEach(function(x){if(enEsteMes(x.caduca))l2.push(tituloReg('documentos',x)+' caduca el '+fechaCorta(x.caduca));});
+    DB.vacunas.forEach(function(x){if(enEsteMes(x.proxima))l2.push('vacuna '+x.nombre+' el '+fechaCorta(x.proxima));});
+    out.push({id:'mes',cat:'Este mes',titulo:l2.length?(l2.length===1?'1 cosa este mes':l2.length+' cosas este mes'):'Nada vence este mes',resp:l2.join(' · ')});
+  }
+  if(/proximo viaje|cuando (viajo|me voy|salgo)/.test(n)){
+    var v=proximoViaje();
+    out.push({id:'viaje',cat:'Fly Maktub',titulo:v?v.desde+' → '+v.a:'No hay viajes a la vista',resp:v?'Ida el '+fechaCorta(v.ida)+(v.vuelta?', vuelta el '+fechaCorta(v.vuelta):'')+'.':''});
+  }
+  return out;
+}
 function responder(q){
   var w=palabras(q);if(!w.length)return null;
   return fichas().map(function(f){var n=0;w.forEach(function(x){if(f.txt.some(function(t){return casi(x,t);}))n++;});f.n=n;return f;})
@@ -403,7 +497,11 @@ function responder(q){
 function pintarRespuestas(){
   var r=dato('respuestas');if(!r)return;vaciar(r);
   if(!pregunta.trim())return;
+  var ints=intenciones(pregunta);
+  ints.forEach(function(f){r.appendChild(etiqueta('q'+f.id,[el('span',{cls:'mono rotulo',text:f.cat}),el('h2',{text:f.titulo}),f.resp?el('p',{text:f.resp}):null,el('div',{style:'height:12px'})]));});
   var res=responder(pregunta);
+  if(res&&ints.length){var vistos={};ints.forEach(function(f){vistos[f.titulo]=1;});res=res.filter(function(f){return !vistos[f.titulo];});}
+  if(ints.length&&(!res||!res.length))return;
   if(!res){r.appendChild(el('p',{cls:'sub',text:'Pregunta con alguna palabra concreta: coche, DNI, alquiler…'}));return;}
   if(!res.length){r.appendChild(el('p',{cls:'sub',text:'No encuentro nada guardado sobre eso.'}));return;}
   res.forEach(function(f){r.appendChild(etiqueta('q'+f.id,[el('span',{cls:'mono rotulo',text:f.cat.split(' ')[0]==='Vuelo'?'Fly Maktub':f.cat.split(' ')[0]==='Ropa'?'Tela Chanel':f.cat.split(' ')[0]}),el('h2',{text:f.titulo}),f.resp&&f.resp!==f.titulo?el('p',{text:f.resp}):null,el('div',{style:'height:12px'})]));});
@@ -421,6 +519,7 @@ function seccionPreguntas(){
 
 /* --- Seguridad (antes «+ opciones») --- */
 function vSeguridad(c){
+  c.appendChild(el('button',{type:'button',cls:'volver mono',text:'← Volver a la portada',onclick:function(){ir('inicio');}}));
   c.appendChild(cabecera('Seguridad'));
   var tieneDatos=LISTAS.some(function(k){return DB[k].length;});
   if(!DB.copia&&tieneDatos)c.appendChild(el('p',{cls:'sub',text:'Aún no has guardado ninguna copia de seguridad.'}));
@@ -522,13 +621,15 @@ function panelOpciones(){
   if(confirmImport){
     cp.appendChild(el('p',{cls:'msg',text:'Esto sustituye todo lo que hay ahora por lo de la copia.'}));
     cp.appendChild(el('div',{cls:'fila-btn',style:'margin-top:8px'},
-      boton('Sí, recuperar','',function(){DB=confirmImport;confirmImport=null;msgOpc(guardar()?'Copia recuperada.':'No cabe en este móvil.');}),
+      boton('Sí, recuperar','',function(){DB=confirmImport;confirmImport=null;conocerTodo();msgOpc(guardar()?'Copia recuperada.':'No cabe en este móvil.');}),
       boton('Mejor no','sec',function(){confirmImport=null;refrescar();})));
   }else{
     cp.appendChild(el('div',{cls:'fila-btn',style:'margin-top:8px'},boton('Exportar copia','sec',exportar),boton('Recuperar copia','sec',importar)));
   }
   w.appendChild(cp);
-  w.appendChild(seccionBloqueo());
+  var sb=seccionBloqueo();
+  sb.appendChild(el('p',{cls:'nota-honesta',text:'Ojo: el código tapa la pantalla, pero no cifra lo guardado. Contraseñas y números completos, mejor en Bitwarden (Notas → Llaves).'}));
+  w.appendChild(sb);
   return w;
 }
 var avisoInicio='';
@@ -653,7 +754,7 @@ function vNotas(c){
   c.appendChild(el('div',{id:'vacioNotas'}));
   c.appendChild(el('div',{cls:'fila-btn'},boton('Apuntar algo','grande',formNota)));
   pintarNotas();
-  c.appendChild(el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'CBG250595'}),
+  c.appendChild(el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'Llaves'}),
     el('div',{cls:'tiendas',style:'margin-top:10px'},
       el('a',{cls:'tienda mono',href:'apple-passwords://',text:'Contraseñas de Apple'},el('small',{text:'abre la app'})),
       el('a',{cls:'tienda mono',href:'bitwarden://',text:'Bitwarden'},el('small',{text:'abre la app'})),
@@ -683,6 +784,7 @@ function formNota(){
   var f=el('form',{novalidate:true});
   f.appendChild(campo('texto','Apunta aquí',{rows:'5',placeholder:'Regalo mamá: pañuelo azul, no el verde',maxlength:'2000'},true));
   f.appendChild(el('p',{cls:'error',id:'errN',role:'alert',hidden:true,text:'Sin nada escrito no hay nota que colgar.'}));
+  f.appendChild(el('p',{cls:'nota-honesta',text:'Contraseñas aquí no: para eso está Llaves, al final de Notas.'}));
   f.appendChild(campo('tags','Etiquetas, separadas por espacios',{type:'text',placeholder:'regalos plan noche',autocapitalize:'none',autocomplete:'off',spellcheck:'false'}));
   f.appendChild(el('div',{cls:'fila-btn'},boton('Colgarla','',null,'submit'),boton('Mejor no','sec',function(){ir('notas');})));
   f.addEventListener('submit',function(e){
@@ -742,6 +844,29 @@ function icsViaje(v){
 }
 function urlGoogleCal(v){
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Viaje a '+v.a)+'&dates='+ymd(v.ida)+'/'+diaSiguiente(v.vuelta||v.ida)+'&details='+encodeURIComponent(detalleViaje(v));
+}
+function icsAviso(o){
+  var ahora=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Etiquetas//ES','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+o.id+'-'+ymd(o.fecha)+'@etiquetas','DTSTAMP:'+ahora,
+    'DTSTART;VALUE=DATE:'+ymd(o.fecha),'DTEND;VALUE=DATE:'+diaSiguiente(o.fecha),'SUMMARY:'+escIcs(o.titulo),'DESCRIPTION:'+escIcs(o.detalle||''),
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+escIcs(o.titulo),'TRIGGER:-P'+(o.antes||1)+'D','END:VALARM',
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+escIcs(o.titulo),'TRIGGER:PT9H','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n';
+}
+function hojaAviso(o){
+  var g='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(o.titulo)+'&dates='+ymd(o.fecha)+'/'+diaSiguiente(o.fecha)+'&details='+encodeURIComponent(o.detalle||'');
+  abrirHoja([
+    el('h1',{cls:'mono',style:'font-size:20px;margin:0',text:o.titulo}),
+    el('p',{cls:'sub',text:fechaCorta(o.fecha)+'. Te avisará '+(o.antes||1)+(o.antes>1?' días':' día')+' antes y el mismo día por la mañana.'}),
+    el('div',{cls:'fila-btn'},boton('Calendario del iPhone','grande',function(){try{descargar('aviso-'+ymd(o.fecha)+'.ics','text/calendar',icsAviso(o));}catch(e){}})),
+    el('p',{cls:'sub',text:'El iPhone te preguntará si quieres añadirlo.'}),
+    el('div',{cls:'fila-btn'},el('a',{cls:'btn sec mono grande',href:g,target:'_blank',rel:'noopener',text:'Google Calendar'})),
+    el('div',{cls:'fila-btn'},boton('Cerrar','sec',cerrarHoja))
+  ]);
+}
+var ANTES={facturas:3,contratos:30,financiaciones:7,vacunas:7,documentos:60};
+function botonCalendario(k,x,fecha,titulo){
+  if(!parseFecha(fecha))return null;
+  return el('button',{type:'button',cls:'mini mono',text:'Al calendario',onclick:function(){hojaAviso({id:x.id,fecha:fecha,titulo:titulo,antes:ANTES[k],detalle:'Apuntado en la app Etiquetas.'});}});
 }
 function hojaCalendario(v){
   abrirHoja([
@@ -899,28 +1024,40 @@ function comprobarPendiente(){
 }
 
 /* --- Dinero --- */
-var APARTADOS=[['cuentas','Cuentas'],['ahorro','Ahorro'],['facturas','Facturas'],['contratos','Contratos'],['financiaciones','Financiaciones'],['vacunas','Vacunas'],['documentos','Documentos']];
-function vMichi(c){
-  c.appendChild(cabecera('Michi'));
-  c.appendChild(el('p',{cls:'sub',text:'Todo lo importante, guardadito.'}));
+var APARTADOS={
+  michi:[['cuentas','Cuentas'],['ahorro','Ahorro'],['facturas','Facturas'],['financiaciones','Financiaciones'],['contratos','Contratos']],
+  pollito:[['documentos','Documentos'],['vacunas','Vacunas']]
+};
+function menuApartados(c,cual){
   var s=el('div',{cls:'seg scroll',role:'group','aria-label':'Apartados'});
-  APARTADOS.forEach(function(x){
-    s.appendChild(el('button',{type:'button',cls:'mono','aria-pressed':String(sub.michi===x[0]),text:x[1],onclick:function(){sub.michi=x[0];refrescar();}}));
+  APARTADOS[cual].forEach(function(x){
+    s.appendChild(el('button',{type:'button',cls:'mono','aria-pressed':String(sub[cual]===x[0]),text:x[1],onclick:function(){sub[cual]=x[0];refrescar();}}));
   });
   c.appendChild(s);
   setTimeout(function(){var a=s.querySelector('[aria-pressed=true]');if(a)s.scrollLeft=Math.max(0,a.offsetLeft-s.offsetLeft-24);},0);
-  var dinero=['cuentas','ahorro','facturas'].indexOf(sub.michi)!==-1;
-  if(dinero){
-    var t=totalesDinero();
-    c.appendChild(el('div',{cls:'resumen'},
-      el('div',null,el('b',{text:eur(t.saldo)}),el('span',{cls:'mono',text:'En cuentas'})),
-      el('div',null,el('b',{text:eur(t.ahorrado)}),el('span',{cls:'mono',text:'Ahorrado'})),
-      el('div',{style:'grid-column:1 / -1'},el('b',{text:eur(t.porPagar)}),el('span',{cls:'mono',text:'Por pagar este mes'}))));
-  }
+}
+function vMichi(c){
+  c.appendChild(cabecera('Michi'));
+  c.appendChild(el('p',{cls:'sub',text:'Tu dinero, guardadito.'}));
+  menuApartados(c,'michi');
+  var t=totalesDinero();
+  c.appendChild(el('div',{cls:'resumen'},
+    el('div',null,el('b',{text:eur(t.saldo)}),el('span',{cls:'mono',text:'En cuentas'})),
+    el('div',null,el('b',{text:eur(t.ahorrado)}),el('span',{cls:'mono',text:'Ahorrado'})),
+    el('div',null,el('b',{text:eur(t.porPagar)}),el('span',{cls:'mono',text:'Por pagar este mes'})),
+    el('div',null,el('b',{text:eur(t.fijos)}),el('span',{cls:'mono',text:'Fijos al mes'}))));
   var cuerpo=el('div',{id:'dineroCuerpo'});c.appendChild(cuerpo);
-  if(dinero)({cuentas:dCuentas,ahorro:dAhorro,facturas:dFacturas})[sub.michi](cuerpo);
-  else dRegistro(sub.michi,cuerpo);
-  c.appendChild(el('p',{cls:'sub',style:'margin-top:28px',text:'Esto es solo para apuntar: no mueve dinero ni se conecta a nada. No pongas contraseñas ni números completos de cuentas o documentos. Todo se queda en este móvil, protegido por su bloqueo.'}));
+  var f={cuentas:dCuentas,ahorro:dAhorro,facturas:dFacturas}[sub.michi];
+  if(f)f(cuerpo);else dRegistro(sub.michi,cuerpo);
+  c.appendChild(el('p',{cls:'sub',style:'margin-top:28px',text:'Esto es solo para apuntar: no mueve dinero ni se conecta a nada. Se guarda en este móvil sin cifrar, así que nada de contraseñas ni números completos de cuentas: eso, en Bitwarden.'}));
+}
+function vPollito(c){
+  c.appendChild(cabecera('Pollito'));
+  c.appendChild(el('p',{cls:'sub',text:'Papeles y salud, sin perder fechas.'}));
+  menuApartados(c,'pollito');
+  var cuerpo=el('div',{id:'dineroCuerpo'});c.appendChild(cuerpo);
+  dRegistro(sub.pollito,cuerpo);
+  c.appendChild(el('p',{cls:'sub',style:'margin-top:28px',text:'Solo fechas y dónde lo guardas. Nada de números completos ni fotos de documentos.'}));
 }
 
 /* --- registros genéricos de Michi --- */
@@ -1013,7 +1150,7 @@ function dRegistro(k,c){
     var a=R.aviso(x),g=R.grande(x),t=tituloReg(k,x);
     l.appendChild(etiqueta(x.id,[el('span',{cls:'mono rotulo',text:R.rotulo(x)}),el('h2',{text:t}),g?el('p',{cls:'grande',text:g}):null,
       el('p',{text:R.linea(x)}),a?el('span',{cls:'estado mono'+(a.d<=0?' ya':''),text:a.t}):null,x.nota?el('p',{text:x.nota}):null,
-      el('div',{cls:'pie'},el('span'),soltarBtn(function(){DB[k]=DB[k].filter(function(y){return y.id!==x.id;});guardar();refrescar();},t))]));
+      el('div',{cls:'pie'},botonCalendario(k,x,x[R.fecha],({contratos:'Termina: ',financiaciones:'Última cuota: ',vacunas:'Vacuna: ',documentos:'Caduca: '})[k]+t)||el('span'),soltarBtn(function(){DB[k]=DB[k].filter(function(y){return y.id!==x.id;});guardar();refrescar();},t))]));
   });
   c.appendChild(l);
 }
@@ -1092,6 +1229,7 @@ function dFacturas(c){
     return etiqueta(f.id,[el('span',{cls:'mono rotulo',text:f.pagada?'Pagada':fechaCorta(f.vence)}),el('h2',{text:f.concepto}),el('p',{cls:'grande',text:eur(f.importe)}),
       f.pagada?null:el('span',{cls:'estado mono'+(d!==null&&d<=0?' ya':''),text:textoVence(d,f.vence)}),
       el('div',{cls:'pie'},el('button',{type:'button',cls:'mini mono',text:f.pagada?'Marcar sin pagar':'Marcar pagada',onclick:function(){f.pagada=!f.pagada;guardar();refrescar();}}),
+        f.pagada?null:botonCalendario('facturas',f,f.vence,'Pagar: '+f.concepto+' ('+eur(f.importe)+')'),
         soltarBtn(function(){DB.facturas=DB.facturas.filter(function(y){return y.id!==f.id;});guardar();refrescar();},'la factura '+f.concepto))],f.pagada?'pagada':'');
   }
   pend.forEach(function(f){l.appendChild(tarjeta(f));});
@@ -1111,7 +1249,7 @@ function descargar(nombre,tipo,texto){
 function exportar(){
   var datos=JSON.stringify(DB);
   var nombre='etiquetas-copia-'+new Date().toISOString().slice(0,10)+'.json';
-  var hecho=function(){DB.copia=Date.now();guardar();msgOpc('Copia preparada. Guárdala en Archivos o en tu nube.');};
+  var hecho=function(){DB.copia=Date.now();guardar();if(vistaActual==='seguridad')msgOpc('Copia preparada. Guárdala en Archivos o en tu nube.');else{avisoInicio='Copia preparada. Guárdala en Archivos o en tu nube.';refrescar();}};
   try{
     var file=new File([datos],nombre,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
@@ -1139,6 +1277,7 @@ function importar(){
 
 /* ---------- arranque ---------- */
 cargar();
+conocerTodo();
 dato('sinGuardar').hidden=guardaBien;
 ir('inicio');
 mostrarBloqueo();
