@@ -86,8 +86,19 @@ button{cursor:pointer}
 .hoja{position:fixed;inset:0;background:var(--fondo);z-index:20;overflow:auto;padding:max(36px,env(safe-area-inset-top)) 24px 40px}
 .hoja .interior{max-width:480px;margin:0 auto}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--fondo);border-top:1px solid var(--linea);padding-bottom:env(safe-area-inset-bottom)}
-.nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
-.nav button{min-height:56px;background:transparent;border:0;font-size:10px;color:var(--suave);padding:0 2px}
+.nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
+.nav button{min-height:56px;background:transparent;border:0;font-size:9px;line-height:1.25;color:var(--suave);padding:0 2px;letter-spacing:.01em;overflow-wrap:break-word}
+#preg{font-size:17px}
+.respuestas{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.paletas{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.paleta{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 14px;background:transparent;border:1px solid var(--linea);color:var(--texto);font-size:12px;text-align:left}
+.paleta[aria-pressed=true]{border:2px solid var(--texto);font-weight:700}
+.muestras{display:flex;gap:4px;flex-shrink:0}
+.muestras i{display:block;width:18px;height:18px;border-radius:50%;border:1px solid rgba(128,128,128,.5)}
+.fila-color{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--linea)}
+.fila-color span{font-size:12px}
+.fila-color select{max-width:55%;border:1px solid var(--linea);padding:8px 10px;font-size:15px;min-height:44px}
+.fila-color select option{color:#2A2420;background:#F2E6D0}
 .nav button[aria-current=page]{background:var(--acento);color:var(--sobre);font-weight:700}
 .bloqueo{background:var(--fondo);z-index:30}
 .msg{margin:14px 0 0;font-size:15px;font-style:italic;color:var(--sobre);background:var(--papel);padding:8px 12px}
@@ -277,7 +288,7 @@ function cerrarHoja(){dato('hoja').hidden=true;vaciar(dato('hojaInt'));}
 
 /* ---------- vistas ---------- */
 var vistaActual='inicio';
-var VISTAS=[['inicio','Inicio'],['notas','Notas'],['vuelos','Vuelos'],['ropa','Ropa'],['michi','Michi']];
+var VISTAS=[['seguridad','Seguridad'],['inicio','Inicio'],['notas','Notas'],['vuelos','Fly Maktub'],['ropa','Tela Chanel'],['michi','Michi']];
 var sub={michi:'cuentas'};
 
 function ir(v,noScroll){
@@ -288,8 +299,9 @@ function ir(v,noScroll){
     if(x[0]===v)b.setAttribute('aria-current','page');
     nav.appendChild(b);
   });
+  aplicarPaleta(v);
   var cont=dato('vista');vaciar(cont);
-  ({inicio:vInicio,notas:function(c){c.appendChild(cabecera('Notas'));vNotas(c);},vuelos:vVuelos,ropa:vRopa,michi:vMichi})[v](cont);
+  ({seguridad:vSeguridad,inicio:vInicio,notas:function(c){c.appendChild(cabecera('Notas'));vNotas(c);},vuelos:vVuelos,ropa:vRopa,michi:vMichi})[v](cont);
   if(!noScroll)window.scrollTo(0,0);
 }
 function refrescar(){var y=window.scrollY;ir(vistaActual,true);window.scrollTo(0,y);}
@@ -315,9 +327,10 @@ function textoVence(d,vence){
   return 'Vence el '+fechaCorta(vence)+'.';
 }
 function vInicio(c){
-  c.appendChild(cabecera('Etiquetas'));
+  c.appendChild(cabecera('Primera noticia'));
   c.appendChild(el('p',{cls:'sub',text:fechaLarga()}));
   if(avisoInicio){c.appendChild(el('p',{cls:'msg',role:'status',text:avisoInicio}));avisoInicio='';}
+  c.appendChild(seccionPreguntas());
   c.appendChild(el('section',{cls:'frase','aria-label':'Frase de hoy'},
     etiqueta('frase'+fraseDeHoy(),[el('span',{cls:'mono rotulo',text:'Para hoy'}),el('blockquote',{text:fraseDeHoy()}),el('div',{style:'height:14px'})])));
   var av=avisos();
@@ -335,12 +348,133 @@ function vInicio(c){
       el('div',null,el('b',{text:eur(t.ahorrado)}),el('span',{cls:'mono',text:'Ahorrado'})),
       el('div',null,el('b',{text:eur(t.porPagar)}),el('span',{cls:'mono',text:'Por pagar este mes'}))));
   }
+}
+
+/* --- Preguntas: busca en todo lo guardado --- */
+var pregunta='';
+var VACIAS=('a al algo alguna alguno ante con como cual cuales cuando cuanto cuanta cuantos cuantas de del donde el en es esta este esto ha hay la las le lo los me mi mis para por que quien se si su sus te tengo tiene toca un una uno unos unas y ya yo '+
+  'termino terminar termina acabo acabar acaba pagar pago pagando pague debo deber queda quedan falta faltan dime saber ver guardado guardada puse deje dejado vence caduca '+
+  'mucho poco hasta desde cosa cosas').split(' ');
+function palabras(t){return norm(t).replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/).filter(function(w){return w.length>1&&VACIAS.indexOf(w)===-1;});}
+function casi(a,b){
+  if(a===b)return true;
+  if(a.length>=4&&b.length>=4&&(a.indexOf(b)===0||b.indexOf(a)===0))return true;
+  if(Math.min(a.length,b.length)<5||Math.abs(a.length-b.length)>1)return false;
+  var m=[],i,j;for(i=0;i<=a.length;i++){m[i]=[i];}for(j=0;j<=b.length;j++)m[0][j]=j;
+  for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return m[a.length][b.length]<=1;
+}
+function fichas(){
+  var out=[];function f(cat,id,texto,titulo,resp){out.push({cat:cat,id:id,txt:palabras(cat+' '+texto),titulo:titulo,resp:resp});}
+  DB.financiaciones.forEach(function(x){
+    var r=cuotasRestantes(x.fin),a=[];
+    if(x.fin)a.push((r===0?'Terminaste de pagarlo el ':'La última cuota es el ')+fechaCorta(x.fin)+'.');else a.push('No tiene apuntada la fecha de la última cuota.');
+    if(r)a.push('Quedan unas '+r+' cuotas.');
+    a.push(eur(x.cuota)+' al mes'+(x.dia?', se cobra el día '+x.dia:'')+'.');
+    f('Financiación prestamo plazos cuota',x.id,[x.nombre,x.con,x.nota].join(' '),x.nombre,a.join(' '));});
+  DB.contratos.forEach(function(x){f('Contrato',x.id,[x.nombre,x.con,x.nota].join(' '),x.nombre,(x.fin?'Termina o se renueva el '+fechaCorta(x.fin)+'.':'Sin fecha de fin.')+(x.importe!=null?' '+eur(x.importe)+' al mes.':''));});
+  DB.facturas.forEach(function(x){f('Factura recibo',x.id,x.concepto,x.concepto,eur(x.importe)+(x.vence?', vence el '+fechaCorta(x.vence):'')+'. '+(x.pagada?'Ya está pagada.':'Sin pagar.'));});
+  DB.vacunas.forEach(function(x){f('Vacuna dosis',x.id,[x.nombre,x.nota].join(' '),x.nombre,(x.puesta?'Puesta el '+fechaCorta(x.puesta)+'. ':'')+(x.proxima?'Próxima dosis: '+fechaCorta(x.proxima)+'.':'Sin próxima dosis.'));});
+  DB.documentos.forEach(function(x){f('Documento',x.id,[x.tipo,x.nombre,x.nota].join(' '),tituloReg('documentos',x),(x.caduca?'Caduca el '+fechaCorta(x.caduca)+'.':'Sin fecha de caducidad.')+(x.nota?' Lo guardas en: '+x.nota+'.':''));});
+  DB.cuentas.forEach(function(x){f('Cuenta banco saldo dinero',x.id,x.nombre,x.nombre,'Saldo apuntado: '+eur(x.saldo)+'.');});
+  DB.metas.forEach(function(x){var h=0;(x.mov||[]).forEach(function(m){h+=Number(m.cant)||0;});f('Ahorro meta',x.id,x.nombre,x.nombre,'Llevas ahorrado '+eur(h)+(x.objetivo?' de '+eur(x.objetivo):'')+'.');});
+  DB.notas.forEach(function(x){var t=x.texto.split('\n')[0].slice(0,60);f('Nota',x.id,x.texto+' '+x.tags.join(' '),t,x.texto.length>160?x.texto.slice(0,160)+'…':x.texto);});
+  DB.vuelos.forEach(function(x){f('Vuelo viaje Fly Maktub',x.id,[x.desde,x.a,x.nota].join(' '),x.desde+' → '+x.a,'Ida el '+fechaCorta(x.ida)+(x.vuelta?', vuelta el '+fechaCorta(x.vuelta):'')+'.'+(x.precio!=null?' Precio visto: '+eur(x.precio)+'.':''));});
+  DB.ropa.forEach(function(x){f('Ropa prenda Tela Chanel',x.id,[x.busqueda,x.tienda].join(' '),x.busqueda,(x.tienda||'')+(x.talla?' · talla '+x.talla:'')+(x.precio!=null?' · '+eur(x.precio):''));});
+  return out;
+}
+function responder(q){
+  var w=palabras(q);if(!w.length)return null;
+  return fichas().map(function(f){var n=0;w.forEach(function(x){if(f.txt.some(function(t){return casi(x,t);}))n++;});f.n=n;return f;})
+    .filter(function(f){return f.n>0;}).sort(function(a,b){return b.n-a.n;}).slice(0,5);
+}
+function pintarRespuestas(){
+  var r=dato('respuestas');if(!r)return;vaciar(r);
+  if(!pregunta.trim())return;
+  var res=responder(pregunta);
+  if(!res){r.appendChild(el('p',{cls:'sub',text:'Pregunta con alguna palabra concreta: coche, DNI, alquiler…'}));return;}
+  if(!res.length){r.appendChild(el('p',{cls:'sub',text:'No encuentro nada guardado sobre eso.'}));return;}
+  res.forEach(function(f){r.appendChild(etiqueta('q'+f.id,[el('span',{cls:'mono rotulo',text:f.cat.split(' ')[0]==='Vuelo'?'Fly Maktub':f.cat.split(' ')[0]==='Ropa'?'Tela Chanel':f.cat.split(' ')[0]}),el('h2',{text:f.titulo}),f.resp&&f.resp!==f.titulo?el('p',{text:f.resp}):null,el('div',{style:'height:12px'})]));});
+}
+function seccionPreguntas(){
+  var s=el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'Preguntas'}));
+  var c=campo('preg','Pregúntale a la app',{type:'search',placeholder:'¿Cuándo termino de pagar el coche?',autocomplete:'off',spellcheck:'false',enterkeyhint:'search',value:pregunta});
+  c.style.marginTop='4px';
+  c.querySelector('input').addEventListener('input',function(e){pregunta=e.target.value;pintarRespuestas();});
+  s.appendChild(c);
+  s.appendChild(el('div',{cls:'respuestas',id:'respuestas','aria-live':'polite'}));
+  setTimeout(pintarRespuestas,0);
+  return s;
+}
+
+/* --- Seguridad (antes «+ opciones») --- */
+function vSeguridad(c){
+  c.appendChild(cabecera('Seguridad'));
   var tieneDatos=LISTAS.some(function(k){return DB[k].length;});
-  var pie=el('div',{cls:'pieza pie-opciones'});
-  if(!DB.copia&&tieneDatos)pie.appendChild(el('p',{text:'Aún no has guardado ninguna copia de seguridad.'}));
-  pie.appendChild(boton(opcAbiertas?'− opciones':'+ opciones','sec grande',function(){opcAbiertas=!opcAbiertas;msgPend='';confirmImport=null;refrescar();}));
-  if(opcAbiertas)pie.appendChild(panelOpciones());
-  c.appendChild(pie);
+  if(!DB.copia&&tieneDatos)c.appendChild(el('p',{cls:'sub',text:'Aún no has guardado ninguna copia de seguridad.'}));
+  c.appendChild(panelOpciones());
+  c.appendChild(seccionColores());
+}
+
+/* --- Colores --- */
+var KEYCOL='etiquetas.colores';
+var PALETAS={
+  carbon:{n:'Carbón',c:{fondo:'#1F1B18',texto:'#F2E6D0',sobre:'#1F1B18',papel:'#F2E6D0',tinta:'#2A2420',suave:'#CDBFA8',acento:'#FF5A3C',linea:'#4A423A',apagado:'#A59880'}},
+  noche:{n:'Medianoche',c:{fondo:'#141A26',texto:'#E8EEF7',sobre:'#141A26',papel:'#E8EEF7',tinta:'#1E2636',suave:'#B5C0D3',acento:'#5BB0FF',linea:'#34405A',apagado:'#8A97AD'}},
+  bosque:{n:'Bosque',c:{fondo:'#17201A',texto:'#EDF0E2',sobre:'#17201A',papel:'#EDF0E2',tinta:'#213026',suave:'#C2CCB4',acento:'#9BD15A',linea:'#364A3B',apagado:'#94A386'}},
+  vino:{n:'Vino',c:{fondo:'#22141A',texto:'#F6E7EA',sobre:'#22141A',papel:'#F6E7EA',tinta:'#2E1A22',suave:'#D7BDC4',acento:'#FF7A9C',linea:'#4F3340',apagado:'#AA8C95'}},
+  desierto:{n:'Desierto',c:{fondo:'#2A2017',texto:'#FBEBD3',sobre:'#2A2017',papel:'#FBEBD3',tinta:'#33271C',suave:'#DCC6A6',acento:'#F2B33D',linea:'#574634',apagado:'#B29C7E'}},
+  chanel:{n:'Blanco y negro',c:{fondo:'#0E0E0E',texto:'#F5F5F2',sobre:'#0E0E0E',papel:'#F5F5F2',tinta:'#161616',suave:'#C9C9C4',acento:'#E8D9B5',linea:'#3A3A3A',apagado:'#9A9A95'}},
+  claro:{n:'Papel claro',c:{fondo:'#EFE9DF',texto:'#2A2420',sobre:'#FFFFFF',papel:'#2A2420',tinta:'#F2E6D0',suave:'#5E544A',acento:'#C13B22',linea:'#C9BFB0',apagado:'#7D7266'}}
+};
+function leerColores(){
+  var o=null;try{o=JSON.parse(localStorage.getItem(KEYCOL)||'null');}catch(e){}
+  if(!o||typeof o!=='object')o={};
+  if(o.modo!=='pestana')o.modo='todo';
+  if(!PALETAS[o.todo])o.todo='carbon';
+  if(!o.pestanas||typeof o.pestanas!=='object')o.pestanas={};
+  return o;
+}
+var COL=leerColores();
+function guardarColores(){try{localStorage.setItem(KEYCOL,JSON.stringify(COL));}catch(e){}}
+function paletaDe(v){
+  if(COL.modo==='pestana'&&PALETAS[COL.pestanas[v]])return COL.pestanas[v];
+  return COL.todo;
+}
+function aplicarPaleta(v){
+  var p=PALETAS[paletaDe(v)].c,r=document.documentElement.style;
+  for(var k in p)r.setProperty('--'+k,p[k]);
+  var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',p.fondo);
+}
+function muestras(id){var p=PALETAS[id].c;return el('span',{cls:'muestras','aria-hidden':'true'},[p.fondo,p.papel,p.acento].map(function(x){return el('i',{style:'background:'+x});}));}
+function seccionColores(){
+  var s=el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'Colores'}),
+    el('p',{text:'Elige una paleta para toda la app, o una distinta para cada pestaña.'}));
+  var seg=el('div',{cls:'seg',role:'group','aria-label':'Cómo aplicar los colores'});
+  [['todo','Para todo'],['pestana','Por pestaña']].forEach(function(x){
+    seg.appendChild(el('button',{type:'button',cls:'mono','aria-pressed':COL.modo===x[0]?'true':'false',text:x[1],onclick:function(){
+      if(x[0]==='pestana'&&COL.modo!=='pestana'){VISTAS.forEach(function(t){if(!PALETAS[COL.pestanas[t[0]]])COL.pestanas[t[0]]=COL.todo;});}
+      COL.modo=x[0];guardarColores();refrescar();}}));
+  });
+  s.appendChild(seg);
+  if(COL.modo==='todo'){
+    var l=el('div',{cls:'paletas'});
+    Object.keys(PALETAS).forEach(function(id){
+      l.appendChild(el('button',{type:'button',cls:'paleta mono','aria-pressed':COL.todo===id?'true':'false',onclick:function(){COL.todo=id;guardarColores();refrescar();}},
+        el('span',{text:PALETAS[id].n}),muestras(id)));
+    });
+    s.appendChild(l);
+  }else{
+    var w=el('div',{style:'margin-top:12px'});
+    VISTAS.forEach(function(t){
+      var sel=el('select',{id:'col-'+t[0],'aria-label':'Paleta de '+t[1]});
+      Object.keys(PALETAS).forEach(function(id){var o=el('option',{value:id,text:PALETAS[id].n});if(paletaDe(t[0])===id)o.selected=true;sel.appendChild(o);});
+      sel.addEventListener('change',function(){COL.pestanas[t[0]]=sel.value;guardarColores();refrescar();});
+      w.appendChild(el('div',{cls:'fila-color'},el('label',{cls:'mono','for':'col-'+t[0]},el('span',{text:t[1]})),sel));
+    });
+    s.appendChild(w);
+  }
+  return s;
 }
 
 /* --- + opciones --- */
@@ -364,7 +498,7 @@ function panelOpciones(){
   var del=el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'Eliminar datos'}),
     el('p',{text:'Borra todo lo guardado en este móvil. Si vas a cambiar de móvil, exporta antes una copia.'}));
   var bd=boton('Eliminar todos los datos','sec',function(){
-    if(bd.getAttribute('data-ok')){borrarTodo();opcAbiertas=false;msgPend='';avisoInicio='Todo borrado. Este móvil ya no guarda nada tuyo.';ir('inicio');return;}
+    if(bd.getAttribute('data-ok')){borrarTodo();msgPend='';avisoInicio='Todo borrado. Este móvil ya no guarda nada tuyo.';ir('inicio');return;}
     bd.setAttribute('data-ok','1');bd.textContent='Sí, borrarlo todo';bd.classList.remove('sec');
     setTimeout(function(){if(bd.isConnected){bd.removeAttribute('data-ok');bd.textContent='Eliminar todos los datos';bd.classList.add('sec');}},4000);
   });
@@ -494,6 +628,11 @@ function vNotas(c){
   c.appendChild(el('div',{id:'vacioNotas'}));
   c.appendChild(el('div',{cls:'fila-btn'},boton('Apuntar algo','grande',formNota)));
   pintarNotas();
+  c.appendChild(el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'CBG250595'}),
+    el('div',{cls:'tiendas',style:'margin-top:10px'},
+      el('a',{cls:'tienda mono',href:'apple-passwords://',text:'Contraseñas de Apple'},el('small',{text:'abre la app'})),
+      el('a',{cls:'tienda mono',href:'bitwarden://',text:'Bitwarden'},el('small',{text:'abre la app'})),
+      el('a',{cls:'tienda mono',href:'https://vault.bitwarden.com/',target:'_blank',rel:'noopener',text:'Bitwarden web'},el('small',{text:'si no tienes la app'})))));
 }
 function filtrarNotas(){
   var q=norm(filtroNotas).replace(/#/g,' ').split(/\s+/).filter(Boolean);
@@ -536,7 +675,7 @@ function urlVuelos(v){
   return 'https://www.google.com/travel/flights?hl=es&curr=EUR&q='+encodeURIComponent(q);
 }
 function vVuelos(c){
-  c.appendChild(cabecera('Vuelos',DB.vuelos.length?(DB.vuelos.length===1?'1 guardado':DB.vuelos.length+' guardados'):''));
+  c.appendChild(cabecera('Fly Maktub',DB.vuelos.length?(DB.vuelos.length===1?'1 guardado':DB.vuelos.length+' guardados'):''));
   c.appendChild(el('p',{cls:'sub',text:'Dime a dónde y yo te abro el buscador ya rellenado.'}));
   var f=el('form',{novalidate:true});
   f.appendChild(el('div',{cls:'dos'},
@@ -628,7 +767,7 @@ var TIENDAS=[
 var busquedaRopa={q:'',t:'',orden:false};
 function consultaRopa(){return (busquedaRopa.q+' '+busquedaRopa.t).trim();}
 function vRopa(c){
-  c.appendChild(cabecera('Ropa',DB.ropa.length?(DB.ropa.length===1?'1 guardada':DB.ropa.length+' guardadas'):''));
+  c.appendChild(cabecera('Tela Chanel',DB.ropa.length?(DB.ropa.length===1?'1 guardada':DB.ropa.length+' guardadas'):''));
   c.appendChild(el('p',{cls:'sub',text:'Nos vamos de shopping.'}));
   var f=el('form',{novalidate:true});
   f.appendChild(campo('rq','¿Qué buscamos?',{type:'text',placeholder:'zapatillas blancas',autocomplete:'off',value:busquedaRopa.q}));
