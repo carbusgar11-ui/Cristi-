@@ -87,18 +87,30 @@ button{cursor:pointer}
 .hoja .interior{max-width:480px;margin:0 auto}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--fondo);border-top:1px solid var(--linea);padding-bottom:env(safe-area-inset-bottom)}
 .nav div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
-.nav button{min-height:56px;background:transparent;border:0;font-size:9px;line-height:1.25;color:var(--suave);padding:0 2px;letter-spacing:.01em;overflow-wrap:break-word}
+.nav button{min-height:56px;background:transparent;border:0;font-size:10px;line-height:1.2;color:var(--suave);padding:0 2px;letter-spacing:0;overflow-wrap:break-word}
 #preg{font-size:17px}
 .respuestas{display:flex;flex-direction:column;gap:12px;margin-top:14px}
-.paletas{display:flex;flex-direction:column;gap:10px;margin-top:12px}
-.paleta{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 14px;background:transparent;border:1px solid var(--linea);color:var(--texto);font-size:12px;text-align:left}
-.paleta[aria-pressed=true]{border:2px solid var(--texto);font-weight:700}
-.muestras{display:flex;gap:4px;flex-shrink:0}
-.muestras i{display:block;width:18px;height:18px;border-radius:50%;border:1px solid rgba(128,128,128,.5)}
-.fila-color{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--linea)}
-.fila-color span{font-size:12px}
-.fila-color select{max-width:55%;border:1px solid var(--linea);padding:8px 10px;font-size:15px;min-height:44px}
-.fila-color select option{color:#2A2420;background:#F2E6D0}
+.paletas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.paleta{position:relative;display:block;width:100%;border:0;padding:14px 12px;text-align:left;outline-offset:2px}
+.paleta[aria-pressed=true]{outline:2px solid var(--texto);outline-offset:3px}
+.paleta .mini-et{position:relative;display:block;padding:12px 10px 10px 30px;clip-path:polygon(10px 0,100% 0,100% 100%,0 100%,0 10px);transform:rotate(-1.5deg)}
+.paleta:nth-child(even) .mini-et{transform:rotate(1.2deg)}
+.paleta .mini-et i.ag{position:absolute;left:11px;top:14px;width:8px;height:8px;border-radius:50%}
+.paleta .mini-et b{display:block;font-family:'Fraunces',Georgia,serif;font-size:16px;font-weight:600;line-height:1.15;text-transform:none;letter-spacing:0}
+.paleta .mini-et u{display:block;height:4px;width:60%;margin-top:8px;text-decoration:none}
+.paleta .enuso{position:absolute;right:8px;bottom:4px;font-size:9px;padding:2px 6px;font-weight:700}
+.fila-color{padding:12px 0;border-bottom:1px solid var(--linea)}
+.fila-color>span{display:flex;justify-content:space-between;gap:8px;font-size:11px}
+.fila-color>span em{font-family:'Fraunces',Georgia,serif;font-style:italic;text-transform:none;letter-spacing:0;font-size:14px;color:var(--suave)}
+.chips{display:flex;gap:6px;margin-top:8px}
+.chip{flex:1;min-width:0;height:44px;border:0;padding:6px;display:flex;align-items:center;justify-content:center}
+.chip i{display:block;width:100%;height:100%;clip-path:polygon(6px 0,100% 0,100% 100%,0 100%,0 6px);position:relative}
+.chip i::after{content:'';position:absolute;left:5px;top:6px;width:5px;height:5px;border-radius:50%;background:var(--h)}
+.chip[aria-pressed=true]{outline:2px solid var(--texto);outline-offset:2px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.borrar-todo{margin-top:36px}
+.respuestas:empty{display:none}
+.borrar-todo button{color:var(--suave)}
 .nav button[aria-current=page]{background:var(--acento);color:var(--sobre);font-weight:700}
 .bloqueo{background:var(--fondo);z-index:30}
 .msg{margin:14px 0 0;font-size:15px;font-style:italic;color:var(--sobre);background:var(--papel);padding:8px 12px}
@@ -330,9 +342,9 @@ function vInicio(c){
   c.appendChild(cabecera('Primera noticia'));
   c.appendChild(el('p',{cls:'sub',text:fechaLarga()}));
   if(avisoInicio){c.appendChild(el('p',{cls:'msg',role:'status',text:avisoInicio}));avisoInicio='';}
-  c.appendChild(seccionPreguntas());
   c.appendChild(el('section',{cls:'frase','aria-label':'Frase de hoy'},
     etiqueta('frase'+fraseDeHoy(),[el('span',{cls:'mono rotulo',text:'Para hoy'}),el('blockquote',{text:fraseDeHoy()}),el('div',{style:'height:14px'})])));
+  c.appendChild(seccionPreguntas());
   var av=avisos();
   c.appendChild(el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'Avisos'})));
   var p=c.lastChild;
@@ -399,7 +411,7 @@ function pintarRespuestas(){
 function seccionPreguntas(){
   var s=el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'Preguntas'}));
   var c=campo('preg','Pregúntale a la app',{type:'search',placeholder:'¿Cuándo termino de pagar el coche?',autocomplete:'off',spellcheck:'false',enterkeyhint:'search',value:pregunta});
-  c.style.marginTop='4px';
+  c.style.marginTop='4px';c.querySelector('label').className='sr';
   c.querySelector('input').addEventListener('input',function(e){pregunta=e.target.value;pintarRespuestas();});
   s.appendChild(c);
   s.appendChild(el('div',{cls:'respuestas',id:'respuestas','aria-live':'polite'}));
@@ -414,6 +426,18 @@ function vSeguridad(c){
   if(!DB.copia&&tieneDatos)c.appendChild(el('p',{cls:'sub',text:'Aún no has guardado ninguna copia de seguridad.'}));
   c.appendChild(panelOpciones());
   c.appendChild(seccionColores());
+  c.appendChild(seccionBorrar());
+}
+function seccionBorrar(){
+  var w=el('div',{cls:'borrar-todo'});
+  var aviso=el('p',{cls:'sub',style:'font-size:14px',hidden:true,text:'Borra todo lo guardado en este móvil. Si vas a cambiar de móvil, exporta antes una copia.'});
+  var bd=el('button',{type:'button',cls:'mini mono',text:'Eliminar todos los datos',onclick:function(){
+    if(bd.getAttribute('data-ok')){borrarTodo();msgPend='';avisoInicio='Todo borrado. Este móvil ya no guarda nada tuyo.';ir('inicio');return;}
+    bd.setAttribute('data-ok','1');bd.textContent='Sí, borrarlo todo';bd.style.color='var(--acento)';aviso.hidden=false;
+    setTimeout(function(){if(bd.isConnected){bd.removeAttribute('data-ok');bd.textContent='Eliminar todos los datos';bd.style.color='';aviso.hidden=true;}},5000);
+  }});
+  w.appendChild(bd);w.appendChild(aviso);
+  return w;
 }
 
 /* --- Colores --- */
@@ -446,9 +470,13 @@ function aplicarPaleta(v){
   for(var k in p)r.setProperty('--'+k,p[k]);
   var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',p.fondo);
 }
-function muestras(id){var p=PALETAS[id].c;return el('span',{cls:'muestras','aria-hidden':'true'},[p.fondo,p.papel,p.acento].map(function(x){return el('i',{style:'background:'+x});}));}
+function miniEtiqueta(id){
+  var p=PALETAS[id].c;
+  return el('span',{cls:'mini-et',style:'background:'+p.papel+';color:'+p.tinta},
+    el('i',{cls:'ag',style:'background:'+p.fondo}),el('b',{text:PALETAS[id].n}),el('u',{style:'background:'+p.acento}));
+}
 function seccionColores(){
-  var s=el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'Colores'}),
+  var s=el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'Diseño'}),
     el('p',{text:'Elige una paleta para toda la app, o una distinta para cada pestaña.'}));
   var seg=el('div',{cls:'seg',role:'group','aria-label':'Cómo aplicar los colores'});
   [['todo','Para todo'],['pestana','Por pestaña']].forEach(function(x){
@@ -460,17 +488,23 @@ function seccionColores(){
   if(COL.modo==='todo'){
     var l=el('div',{cls:'paletas'});
     Object.keys(PALETAS).forEach(function(id){
-      l.appendChild(el('button',{type:'button',cls:'paleta mono','aria-pressed':COL.todo===id?'true':'false',onclick:function(){COL.todo=id;guardarColores();refrescar();}},
-        el('span',{text:PALETAS[id].n}),muestras(id)));
+      var on=COL.todo===id,p=PALETAS[id].c;
+      l.appendChild(el('button',{type:'button',cls:'paleta','aria-pressed':on?'true':'false','aria-label':PALETAS[id].n+(on?', en uso':''),style:'background:'+p.fondo,
+        onclick:function(){COL.todo=id;guardarColores();refrescar();}},
+        miniEtiqueta(id),on?el('span',{cls:'enuso mono',style:'background:'+p.acento+';color:'+p.sobre,text:'En uso'}):null));
     });
     s.appendChild(l);
   }else{
     var w=el('div',{style:'margin-top:12px'});
     VISTAS.forEach(function(t){
-      var sel=el('select',{id:'col-'+t[0],'aria-label':'Paleta de '+t[1]});
-      Object.keys(PALETAS).forEach(function(id){var o=el('option',{value:id,text:PALETAS[id].n});if(paletaDe(t[0])===id)o.selected=true;sel.appendChild(o);});
-      sel.addEventListener('change',function(){COL.pestanas[t[0]]=sel.value;guardarColores();refrescar();});
-      w.appendChild(el('div',{cls:'fila-color'},el('label',{cls:'mono','for':'col-'+t[0]},el('span',{text:t[1]})),sel));
+      var actual=paletaDe(t[0]),chips=el('div',{cls:'chips',role:'group','aria-label':'Paleta de '+t[1]});
+      Object.keys(PALETAS).forEach(function(id){
+        var p=PALETAS[id].c;
+        chips.appendChild(el('button',{type:'button',cls:'chip','aria-pressed':actual===id?'true':'false','aria-label':PALETAS[id].n,title:PALETAS[id].n,style:'background:'+p.fondo,
+          onclick:function(){COL.pestanas[t[0]]=id;guardarColores();refrescar();}},
+          el('i',{style:'background:'+p.papel+';--h:'+p.fondo})));
+      });
+      w.appendChild(el('div',{cls:'fila-color'},el('span',{cls:'mono'},t[1],el('em',{text:PALETAS[actual].n})),chips));
     });
     s.appendChild(w);
   }
@@ -495,15 +529,6 @@ function panelOpciones(){
   }
   w.appendChild(cp);
   w.appendChild(seccionBloqueo());
-  var del=el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'Eliminar datos'}),
-    el('p',{text:'Borra todo lo guardado en este móvil. Si vas a cambiar de móvil, exporta antes una copia.'}));
-  var bd=boton('Eliminar todos los datos','sec',function(){
-    if(bd.getAttribute('data-ok')){borrarTodo();msgPend='';avisoInicio='Todo borrado. Este móvil ya no guarda nada tuyo.';ir('inicio');return;}
-    bd.setAttribute('data-ok','1');bd.textContent='Sí, borrarlo todo';bd.classList.remove('sec');
-    setTimeout(function(){if(bd.isConnected){bd.removeAttribute('data-ok');bd.textContent='Eliminar todos los datos';bd.classList.add('sec');}},4000);
-  });
-  del.appendChild(el('div',{cls:'fila-btn',style:'margin-top:8px'},bd));
-  w.appendChild(del);
   return w;
 }
 var avisoInicio='';
