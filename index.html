@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Etiquetas</title>
-<meta name="claude:search" content="App para el móvil con etiquetas de papel con la esquina cortada y un agujero, sobre fondo carbón. Tiene una frase para cada día, notas con buscador, buscador de vuelos, buscador de ropa en diez tiendas, una guía con álbum propio y 300 trucos de fotografía para iPhone, la mayoría con foto de ejemplo, un minijuego llamado «El aguacate dramático» y un apartado para apuntar cuentas, ahorro, facturas, contratos, financiaciones, vacunas y documentos con avisos de fechas. Recuerda a un tablón de corcho en una noche de sofá.">
+<meta name="claude:search" content="App para el móvil con etiquetas de papel con la esquina cortada y un agujero, sobre fondo carbón. Tiene una frase para cada día, notas con buscador, buscador de vuelos, buscador de ropa en diez tiendas, una guía con álbum propio y 300 trucos de fotografía para iPhone, la mayoría con foto de ejemplo, un minijuego llamado «El aguacate dramático» y un apartado para apuntar cuentas, ahorro, facturas, contratos, financiaciones, citas médicas y documentos con sus adjuntos y avisos de fechas. Recuerda a un tablón de corcho en una noche de sofá.">
 
 <meta name="theme-color" content="#1F1B18">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -38,6 +38,15 @@ button{cursor:pointer}
 .campo input,.campo textarea,.campo select{width:100%;background:transparent;border:0;border-bottom:1px solid var(--linea);color:var(--texto);font-family:'Fraunces',Georgia,serif;font-size:20px;line-height:1.35;padding:8px 0;border-radius:0;outline:none;resize:none;-webkit-appearance:none;appearance:none}
 .campo input::placeholder,.campo textarea::placeholder{color:var(--apagado)}
 .campo input:focus,.campo textarea:focus{border-bottom-color:var(--texto)}
+.campo .etq{font-size:11px;color:var(--suave)}
+.adjs{display:flex;flex-direction:column;align-items:flex-start}
+.adj{display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;border-bottom:1px solid var(--linea)}
+.adj img,.adj .pdf{width:44px;height:44px;object-fit:cover;flex:none}
+.adj .pdf{display:flex;align-items:center;justify-content:center;border:1px solid var(--linea);font-size:11px}
+.adj .nom{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}
+.adj .mini{color:var(--texto)}
+.mini.ver{text-align:left;overflow-wrap:anywhere;text-transform:none}
+.verimg{display:block;width:100%;height:auto;margin-top:16px}
 .campo textarea{border:1px solid var(--linea);padding:10px 12px}
 .campo input[type=date]{min-height:44px}
 .dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
@@ -220,8 +229,8 @@ select{background:transparent;color:var(--texto)}
 'use strict';
 var KEY='etiquetas.v2', KEYV1='etiquetas.notas.v1', KEYPEND='etiquetas.pend', KEYLOCK='etiquetas.lock', KEYTEMA='etiquetas.tema';
 var guardaBien=true;
-var DB={v:2,notas:[],vuelos:[],ropa:[],cuentas:[],metas:[],facturas:[],contratos:[],financiaciones:[],vacunas:[],documentos:[],influ:[],aguacate:0,copia:0};
-var LISTAS=['notas','vuelos','ropa','cuentas','metas','facturas','contratos','financiaciones','vacunas','documentos','influ'];
+var DB={v:2,notas:[],vuelos:[],ropa:[],cuentas:[],metas:[],facturas:[],contratos:[],financiaciones:[],medico:[],documentos:[],influ:[],aguacate:0,copia:0};
+var LISTAS=['notas','vuelos','ropa','cuentas','metas','facturas','contratos','financiaciones','medico','documentos','influ'];
 
 /* ---------- utilidades ---------- */
 function el(t,p){
@@ -260,10 +269,12 @@ var DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 function fechaLarga(){var d=new Date();return DIAS[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()];}
 
 /* ---------- datos ---------- */
+function deVacunas(o){return (Array.isArray(o.vacunas)?o.vacunas:[]).filter(function(x){return x&&typeof x==='object';}).map(function(x){return {id:x.id||uid(),creada:x.creada||0,tipo:'Vacuna',nombre:x.nombre||null,fecha:x.puesta||null,proxima:x.proxima||null,nota:x.nota||null};});}
 function cargar(){
   try{
     var raw=localStorage.getItem(KEY);
-    if(raw){var o=JSON.parse(raw);if(o&&typeof o==='object'){for(var k in DB){if(o[k]!==undefined)DB[k]=o[k];}}}
+    if(raw){var o=JSON.parse(raw);if(o&&typeof o==='object'){for(var k in DB){if(o[k]!==undefined)DB[k]=o[k];}
+      if(Array.isArray(DB.medico))DB.medico=DB.medico.concat(deVacunas(o));}}
     else{
       var v1=localStorage.getItem(KEYV1);
       if(v1){var a=JSON.parse(v1);if(Array.isArray(a))DB.notas=a;}
@@ -511,8 +522,8 @@ function fichas(){
     f('Financiación prestamo plazos cuota',x.id,[x.nombre,x.con,x.nota].join(' '),x.nombre,a.join(' '));});
   DB.contratos.forEach(function(x){f('Contrato',x.id,[x.nombre,x.con,x.nota].join(' '),x.nombre,(x.fin?'Termina o se renueva el '+fechaCorta(x.fin)+'.':'Sin fecha de fin.')+(x.importe!=null?' '+eur(x.importe)+' al mes.':''));});
   DB.facturas.forEach(function(x){f('Factura recibo',x.id,x.concepto,x.concepto,eur(x.importe)+(x.vence?', vence el '+fechaCorta(x.vence):'')+'. '+(x.pagada?'Ya está pagada.':'Sin pagar.'));});
-  DB.vacunas.forEach(function(x){f('Vacuna dosis',x.id,[x.nombre,x.nota].join(' '),x.nombre,(x.puesta?'Puesta el '+fechaCorta(x.puesta)+'. ':'')+(x.proxima?'Próxima dosis: '+fechaCorta(x.proxima)+'.':'Sin próxima dosis.'));});
-  DB.documentos.forEach(function(x){f('Documento',x.id,[x.tipo,x.nombre,x.nota].join(' '),tituloReg('documentos',x),(x.caduca?'Caduca el '+fechaCorta(x.caduca)+'.':'Sin fecha de caducidad.')+(x.nota?' Lo guardas en: '+x.nota+'.':''));});
+  DB.medico.forEach(function(x){f('Médico medica cita salud dosis',x.id,[x.tipo,x.nombre,x.nota].join(' '),tituloReg('medico',x),(x.fecha?'Fue el '+fechaCorta(x.fecha)+'. ':'')+(x.proxima?'La próxima, el '+fechaCorta(x.proxima)+'.':'Sin próxima fecha.')+(x.nota?' '+x.nota+'.':'')+textoAdj(x));});
+  DB.documentos.forEach(function(x){f('Documento',x.id,[x.tipo,x.nombre,x.nota].join(' '),tituloReg('documentos',x),(x.caduca?'Caduca el '+fechaCorta(x.caduca)+'.':'Sin fecha de caducidad.')+(x.nota?' Lo guardas en: '+x.nota+'.':'')+textoAdj(x));});
   DB.cuentas.forEach(function(x){f('Cuenta banco saldo dinero',x.id,x.nombre,x.nombre,'Saldo apuntado: '+eur(x.saldo)+'.');});
   DB.metas.forEach(function(x){var h=0;(x.mov||[]).forEach(function(m){h+=Number(m.cant)||0;});f('Ahorro meta',x.id,x.nombre,x.nombre,'Llevas ahorrado '+eur(h)+(x.objetivo?' de '+eur(x.objetivo):'')+'.');});
   DB.notas.forEach(function(x){var t=x.texto.split('\n')[0].slice(0,60);f('Nota',x.id,x.texto+' '+x.tags.join(' '),t,x.texto.length>160?x.texto.slice(0,160)+'…':x.texto);});
@@ -535,7 +546,7 @@ function intenciones(q){
     DB.contratos.forEach(function(x){if(enEsteMes(x.fin))l2.push(x.nombre+' termina el '+fechaCorta(x.fin));});
     DB.financiaciones.forEach(function(x){if(enEsteMes(x.fin))l2.push('última cuota de '+x.nombre+' el '+fechaCorta(x.fin));});
     DB.documentos.forEach(function(x){if(enEsteMes(x.caduca))l2.push(tituloReg('documentos',x)+' caduca el '+fechaCorta(x.caduca));});
-    DB.vacunas.forEach(function(x){if(enEsteMes(x.proxima))l2.push('vacuna '+x.nombre+' el '+fechaCorta(x.proxima));});
+    DB.medico.forEach(function(x){if(enEsteMes(x.proxima))l2.push(tituloReg('medico',x)+' el '+fechaCorta(x.proxima));});
     out.push({id:'mes',cat:'Este mes',titulo:l2.length?(l2.length===1?'1 cosa este mes':l2.length+' cosas este mes'):'Nada vence este mes',resp:l2.join(' · ')});
   }
   if(/proximo viaje|cuando (viajo|me voy|salgo)/.test(n)){
@@ -672,12 +683,12 @@ function panelOpciones(){
   var w=el('div',{id:'opciones'});
   if(msgPend){w.appendChild(el('p',{cls:'msg',role:'status',text:msgPend}));msgPend='';}
   var cp=el('div',{cls:'pieza'},el('h3',{cls:'mono',text:'Copia de seguridad'}),
-    el('p',{text:(DB.copia?'Última copia: '+new Date(DB.copia).toLocaleDateString('es-ES')+'.':'Aún no hay ninguna copia.')+' Sirve para no perder nada y para pasarlo todo a un móvil nuevo.'}));
+    el('p',{text:(DB.copia?'Última copia: '+new Date(DB.copia).toLocaleDateString('es-ES')+'.':'Aún no hay ninguna copia.')+' Sirve para no perder nada y para pasarlo todo a un móvil nuevo.'+(Object.keys(misFotos).some(function(k){return k[0]==='a';})?' Lleva también tus documentos adjuntos: no se la pases a nadie.':'')}));
   if(confirmImport){
     cp.appendChild(el('p',{cls:'msg',text:'Esto sustituye todo lo que hay ahora por lo de la copia.'}));
     cp.appendChild(el('div',{cls:'fila-btn',style:'margin-top:8px'},
       boton('Sí, recuperar','',function(){DB=confirmImport;confirmImport=null;conocerTodo();var f=fotosImport,bien=guardar();fotosImport={};
-        reponerFotos(f).then(function(){msgOpc(bien?'Copia recuperada.':'No cabe en este móvil.');}).catch(function(){msgOpc(bien?'Copia recuperada, pero sin las fotos de Influ.':'No cabe en este móvil.');});}),
+        reponerFotos(f).then(function(){msgOpc(bien?'Copia recuperada.':'No cabe en este móvil.');}).catch(function(){msgOpc(bien?'Copia recuperada, pero sin las fotos ni los adjuntos.':'No cabe en este móvil.');});}),
       boton('Mejor no','sec',function(){confirmImport=null;refrescar();})));
   }else{
     cp.appendChild(el('div',{cls:'fila-btn',style:'margin-top:8px'},boton('Exportar copia','sec',exportar),boton('Recuperar copia','sec',importar)));
@@ -919,7 +930,7 @@ function hojaAviso(o){
     el('div',{cls:'fila-btn'},boton('Cerrar','sec',cerrarHoja))
   ]);
 }
-var ANTES={facturas:3,contratos:30,financiaciones:7,vacunas:7,documentos:60};
+var ANTES={facturas:3,contratos:30,financiaciones:7,medico:2,documentos:60};
 function botonCalendario(k,x,fecha,titulo){
   if(!parseFecha(fecha))return null;
   return el('button',{type:'button',cls:'mini mono',text:'Al calendario',onclick:function(){hojaAviso({id:x.id,fecha:fecha,titulo:titulo,antes:ANTES[k],detalle:'Apuntado en la app Etiquetas.'});}});
@@ -1023,17 +1034,17 @@ function pintarGuardadasRopa(){
   });
   b.appendChild(l);
 }
-function reducirImagen(file,cb){
+function reducirImagen(file,cb,lado,cal){
   var rd=new FileReader();
   rd.onerror=function(){cb(null);};
   rd.onload=function(){
     var im=new Image();
     im.onerror=function(){cb(null);};
     im.onload=function(){
-      var max=800,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,max/Math.max(w,h));
+      var max=lado||800,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,max/Math.max(w,h));
       var cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);
       cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
-      var out;try{out=cv.toDataURL('image/jpeg',0.6);}catch(e){out=null;}
+      var out;try{out=cv.toDataURL('image/jpeg',cal||0.6);}catch(e){out=null;}
       cb(out);
     };
     im.src=rd.result;
@@ -1169,9 +1180,9 @@ function reponerFotos(o){return vaciarFotos().then(function(){
   if(!Object.keys(o).length)return;
   return conFotos('readwrite',function(s){for(var k in o)s.put(o[k],k);}).then(function(){for(var k in o)misFotos[k]=true;});
 });}
-function limpiarFotos(o){var r={};if(o&&typeof o==='object')for(var k in o){if(/^t\d{1,3}$/.test(k)&&typeof o[k]==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(o[k]))r[k]=o[k];}return r;}
+function limpiarFotos(o){var r={};if(o&&typeof o==='object')for(var k in o){if(typeof o[k]==='string'&&(/^t\d{1,3}$/.test(k)&&/^data:image\/(jpeg|png|webp);base64,/.test(o[k])||/^a[a-z0-9]+-[a-z0-9]+$/.test(k)&&/^data:(image\/jpeg|application\/pdf);base64,/.test(o[k])))r[k]=o[k];}return r;}
 function cargarFotos(){
-  try{conFotos('readonly',function(s){return s.getAllKeys();}).then(function(ks){(ks||[]).forEach(function(k){misFotos[k]=true;});if(vistaActual==='influ'&&ks&&ks.length)refrescar();}).catch(function(){fotosOk=false;});}
+  try{conFotos('readonly',function(s){return s.getAllKeys();}).then(function(ks){(ks||[]).forEach(function(k){misFotos[k]=true;});if((vistaActual==='influ'||vistaActual==='pollito'&&!formAbierto[sub.pollito])&&ks&&ks.length)refrescar();}).catch(function(){fotosOk=false;});}
   catch(e){fotosOk=false;}
 }
 function imgMia(k,titulo){var i=el('img',{cls:'mia',alt:'Tu foto: '+titulo});leerFoto(k).then(function(d){if(d)i.src=d;}).catch(function(){});return i;}
@@ -1372,7 +1383,7 @@ function vAguacate(c){
 
 var APARTADOS={
   michi:[['cuentas','Cuentas'],['ahorro','Ahorro'],['facturas','Facturas'],['financiaciones','Financiaciones'],['contratos','Contratos']],
-  pollito:[['documentos','Documentos'],['vacunas','Vacunas']]
+  pollito:[['documentos','Documentos'],['medico','El Médico']]
 };
 function menuApartados(c,cual){
   var s=el('div',{cls:'seg scroll',role:'group','aria-label':'Apartados'});
@@ -1403,7 +1414,7 @@ function vPollito(c){
   menuApartados(c,'pollito');
   var cuerpo=el('div',{id:'dineroCuerpo'});c.appendChild(cuerpo);
   dRegistro(sub.pollito,cuerpo);
-  c.appendChild(el('p',{cls:'sub',style:'margin-top:28px',text:'Solo fechas y dónde lo guardas. Nada de números completos ni fotos de documentos.'}));
+  c.appendChild(el('p',{cls:'sub',style:'margin-top:28px',text:'Lo que adjuntas se queda en este móvil, sin cifrar. Si no has puesto el bloqueo, está en Inicio → Seguridad.'}));
 }
 
 /* --- registros genéricos de Michi --- */
@@ -1435,22 +1446,22 @@ var REG={
     linea:function(x){var r=cuotasRestantes(x.fin),a=[];if(x.dia)a.push('Se cobra el día '+x.dia);if(r!==null)a.push(r?'quedan unas '+r+' cuotas':'ya terminada');return a.join(' · ');},
     aviso:function(x){var d=proximoCobro(x.dia);if(d===null||d>5||cuotasRestantes(x.fin)===0)return null;return {d:d,t:d===0?'Se cobra hoy.':'Se cobra en '+d+(d===1?' día.':' días.')};},
     vacio:['Ninguna financiación apuntada.','Coche, móvil a plazos, préstamo… Apunta la cuota y el día de cobro.']},
-  vacunas:{uno:'vacuna',fecha:'proxima',
-    campos:[['nombre','Vacuna','text','Tétanos',1],['puesta','Cuándo te la pusiste','date'],['proxima','Próxima dosis','date'],['nota','Nota','text','Centro de salud']],
-    rotulo:function(x){return x.puesta?'Puesta el '+fechaCorta(x.puesta):'Vacuna';},grande:function(){return '';},
-    linea:function(x){return x.proxima?'Próxima: '+fechaCorta(x.proxima):'Sin próxima dosis';},
+  medico:{uno:'papel del médico',fecha:'proxima',adj:1,
+    campos:[['tipo','Qué es','select',['Cita','Análisis','Informe','Receta','Vacuna','Otro'],1],['nombre','Detalle','text','Dentista, alergia…'],['nota','Médico o centro','text','Centro de salud'],['fecha','Cuándo fue','date'],['proxima','Próxima cita o dosis','date']],
+    titulo:function(x){return x.tipo+(x.nombre?' · '+x.nombre:'');},
+    rotulo:function(x){return x.fecha?'El '+fechaCorta(x.fecha):'El Médico';},grande:function(){return '';},
+    linea:function(x){return x.proxima?'Próxima: '+fechaCorta(x.proxima):'Sin próxima fecha';},
     aviso:function(x){return avisoFecha(x.proxima,30,function(d){return d<0?'Te tocaba hace '+hace(d)+'.':d===0?'Toca hoy.':'Toca en '+d+(d===1?' día.':' días.');});},
-    vacio:['Ninguna vacuna apuntada.','Apunta cuándo te la pusiste y, si hay, la próxima dosis.']},
-  documentos:{uno:'documento',fecha:'caduca',
-    campos:[['tipo','Documento','select',['DNI','Pasaporte','Carnet de conducir','Tarjeta sanitaria','Otro'],1],['nombre','Detalle (opcional)','text','El nuevo'],['caduca','Caduca el','date'],['nota','Dónde lo guardo','text','Cajón de la entrada']],
+    vacio:['Ni una cita. Qué salud.','Citas, análisis, recetas, vacunas… Apúntalo, adjunta el papel y te aviso de la próxima.']},
+  documentos:{uno:'documento',fecha:'caduca',adj:1,
+    campos:[['tipo','Documento','select',['DNI','Pasaporte','Carnet de conducir','Tarjeta sanitaria','Otro'],1],['nombre','Detalle','text','El nuevo'],['caduca','Caduca el','date']],
     titulo:function(x){return x.tipo+(x.nombre?' · '+x.nombre:'');},
     rotulo:function(){return 'Documento';},grande:function(){return '';},
     linea:function(x){return x.caduca?'Caduca el '+fechaCorta(x.caduca):'Sin fecha de caducidad';},
     aviso:function(x){return avisoFecha(x.caduca,60,function(d){return d<0?'Caducó hace '+hace(d)+'.':d===0?'Caduca hoy.':'Caduca en '+d+(d===1?' día':' días')+'. Pide cita con tiempo.';});},
-    previo:'Aquí solo fechas y dónde lo guardas. Nada de números completos ni fotos del documento.',
-    vacio:['Ningún documento apuntado.','DNI, pasaporte, carnet… Te aviso dos meses antes de que caduquen.']}
+    vacio:['Ningún documento apuntado.','DNI, pasaporte, carnet… Adjúntalo si quieres. Te aviso dos meses antes de que caduquen.']}
 };
-var CAT={facturas:'Factura',contratos:'Contrato',financiaciones:'Financiación',vacunas:'Vacuna',documentos:'Documento'};
+var CAT={facturas:'Factura',contratos:'Contrato',financiaciones:'Financiación',medico:'El Médico',documentos:'Documento'};
 function tituloReg(k,x){return REG[k].titulo?REG[k].titulo(x):x.nombre;}
 function avisos(){
   var out=[];
@@ -1473,6 +1484,7 @@ function dRegistro(k,c){
     if(cf[2]==='text')at.maxlength='80';
     f.appendChild(campo(id,cf[1]+(cf[4]?'':(cf[2]==='date'||cf[2]==='text'||cf[2]==='money'||cf[2]==='day'?' · opcional':'')),at));
   });
+  var ad=R.adj?campoAdjuntar():null;if(ad)f.appendChild(ad.nodo);
   f.appendChild(el('p',{cls:'error',id:'errR2',role:'alert',hidden:true}));
   f.appendChild(el('div',{cls:'fila-btn'},boton('Guardar','',null,'submit'),boton('Mejor no','sec',function(){formAbierto[k]=false;refrescar();})));
   f.addEventListener('submit',function(e){
@@ -1485,8 +1497,13 @@ function dRegistro(k,c){
       x[cf[0]]=v===''?null:v;
     });
     if(err){var er=dato('errR2');er.textContent=err;er.hidden=false;return;}
-    DB[k].push(x);if(!guardar()){DB[k].pop();var er2=dato('errR2');er2.textContent='No cabe más en este móvil.';er2.hidden=false;return;}
-    formAbierto[k]=false;refrescar();
+    function falla(t){var er2=dato('errR2');if(er2){er2.textContent=t;er2.hidden=false;}}
+    function mete(){DB[k].push(x);if(!guardar()){DB[k].pop();quitarAdjuntos(x);falla('No cabe más en este móvil.');return;}formAbierto[k]=false;refrescar();}
+    if(!ad){mete();return;}
+    if(ad.ocupado()){falla('Espera un segundo, que estoy preparando el archivo.');return;}
+    if(!ad.lista.length){mete();return;}
+    if(guardando)return;guardando=true;
+    guardarAdjuntos(x,ad.lista).then(function(){guardando=false;mete();}).catch(function(){guardando=false;falla('No he podido guardar el adjunto. Puede que el móvil esté lleno.');});
   });
   if(!formAbierto[k])c.appendChild(el('div',{cls:'fila-btn'},boton('Añadir '+R.uno,'',function(){formAbierto[k]=true;refrescar();var p=dato('r_'+R.campos[0][0]);if(p)p.focus();})));
   c.appendChild(f);
@@ -1495,10 +1512,78 @@ function dRegistro(k,c){
   DB[k].slice().sort(function(a,b){var fa=a[R.fecha]||'9999',fb=b[R.fecha]||'9999';return fa<fb?-1:fa>fb?1:0;}).forEach(function(x){
     var a=R.aviso(x),g=R.grande(x),t=tituloReg(k,x);
     l.appendChild(etiqueta(x.id,[el('span',{cls:'mono rotulo',text:R.rotulo(x)}),el('h2',{text:t}),g?el('p',{cls:'grande',text:g}):null,
-      el('p',{text:R.linea(x)}),a?el('span',{cls:'estado mono'+(a.d<=0?' ya':''),text:a.t}):null,x.nota?el('p',{text:x.nota}):null,
-      el('div',{cls:'pie'},botonCalendario(k,x,x[R.fecha],({contratos:'Termina: ',financiaciones:'Última cuota: ',vacunas:'Vacuna: ',documentos:'Caduca: '})[k]+t)||el('span'),soltarBtn(function(){DB[k]=DB[k].filter(function(y){return y.id!==x.id;});guardar();refrescar();},t))]));
+      el('p',{text:R.linea(x)}),a?el('span',{cls:'estado mono'+(a.d<=0?' ya':''),text:a.t}):null,x.nota?el('p',{text:x.nota}):null,R.adj?filaAdjuntos(x):null,
+      el('div',{cls:'pie'},botonCalendario(k,x,x[R.fecha],({contratos:'Termina: ',financiaciones:'Última cuota: ',medico:'Médico: ',documentos:'Caduca: '})[k]+t)||el('span'),soltarBtn(function(){DB[k]=DB[k].filter(function(y){return y.id!==x.id;});guardar();quitarAdjuntos(x);refrescar();},t))]));
   });
   c.appendChild(l);
+}
+/* --- adjuntos: fotos y PDF de documentos y médico, en el almacén de fotos --- */
+var MAXADJ=6,MAXPDF=10*1024*1024,guardando=false,eligiendo=0;
+function textoAdj(x){var n=(x.adj||[]).length;return n?' Lo tienes adjunto en Pollito.':'';}
+function prepararAdjunto(f,cb){
+  var pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
+  if(!pdf){reducirImagen(f,function(d){cb(d?{d:d,n:(f.name||'foto').replace(/\.[^.]*$/,'').slice(0,60)+'.jpg'}:null,'«'+(f.name||'Ese archivo')+'» no lo puedo abrir. Prueba con una foto o un PDF.');},2000,.82);return;}
+  if(f.size>MAXPDF){cb(null,'Ese PDF pasa de 10 MB. Prueba con uno más ligero.');return;}
+  var rd=new FileReader();rd.onerror=function(){cb(null,'No he podido leer ese PDF.');};
+  rd.onload=function(){var b=String(rd.result).split(',')[1]||'';if(b.slice(0,5)!=='JVBER'){cb(null,'Ese archivo no es un PDF de verdad.');return;}cb({d:'data:application/pdf;base64,'+b,n:(f.name||'documento.pdf').slice(0,64)});};
+  rd.readAsDataURL(f);
+}
+function prepararVarios(fs,hueco,cadaUno,fin){
+  var l=[].slice.call(fs),err=l.length>hueco?'Caben '+MAXADJ+' archivos por ficha. El resto no lo he cogido.':'';l=l.slice(0,Math.max(0,hueco));
+  (function sig(){var f=l.shift();if(!f){fin(err);return;}prepararAdjunto(f,function(a,m){if(a)cadaUno(a);else err=m;sig();});})();
+}
+function selector(fn){
+  var i=el('input',{type:'file',accept:'image/*,application/pdf',multiple:true,style:'display:none','aria-hidden':'true',tabindex:'-1'});
+  i.addEventListener('change',function(){var fs=[].slice.call(i.files||[]);i.value='';eligiendo=0;if(fs.length)fn(fs);});return i;
+}
+function campoAdjuntar(){
+  var lista=[],trabaja=false,ul=el('div',{cls:'adjs'}),msg=el('p',{cls:'sub',role:'status',style:'font-size:14px',text:'Una foto o un PDF. Si tiene dos caras, las dos.'});
+  function pinta(){vaciar(ul);lista.forEach(function(a){ul.appendChild(el('div',{cls:'adj'},a.d.indexOf('data:image')===0?el('img',{src:a.d,alt:''}):el('span',{cls:'mono pdf',text:'PDF'}),el('span',{cls:'nom',text:a.n}),
+    el('button',{type:'button',cls:'mini mono',text:'Quitar','aria-label':'Quitar '+a.n,onclick:function(){lista.splice(lista.indexOf(a),1);pinta();}})));});b.textContent=lista.length?'Adjuntar otro':'Adjuntar';b.hidden=lista.length>=MAXADJ;}
+  var inp=selector(function(fs){trabaja=true;msg.textContent='Preparando…';prepararVarios(fs,MAXADJ-lista.length,function(a){lista.push(a);},function(err){trabaja=false;msg.textContent=err||'Listo. Ahora dale a Guardar.';pinta();});});
+  var b=boton('Adjuntar','sec',function(){eligiendo=Date.now();inp.click();});
+  if(!fotosOk){b.hidden=true;msg.textContent='Aquí no puedo guardar archivos. En la app instalada, sí.';}
+  return {lista:lista,ocupado:function(){return trabaja;},nodo:el('div',{cls:'campo',role:'group','aria-label':'Adjuntar, opcional'},el('span',{cls:'mono etq',text:'Adjuntar · opcional'}),ul,el('div',{cls:'fila-btn',style:'margin-top:8px'},b),msg,inp)};
+}
+function guardarAdjuntos(x,l){
+  var hechos=[];
+  return l.reduce(function(p,a){return p.then(function(){var k='a'+x.id+'-'+uid();return guardarFoto(k,a.d).then(function(){hechos.push({k:k,n:a.n});});});},Promise.resolve()).then(function(){
+    x.adj=(x.adj||[]).concat(hechos);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+  }).catch(function(e){hechos.forEach(function(h){quitarFoto(h.k).catch(function(){});});throw e;});
+}
+function quitarAdjuntos(x){(x.adj||[]).forEach(function(a){quitarFoto(a.k).catch(function(){});});}
+function filaAdjuntos(x){
+  var w=el('div',{cls:'adjs'}),l=x.adj||[],msg=el('p',{cls:'guasa',role:'status',hidden:true});
+  function di(t){msg.textContent=t;msg.hidden=!t;}
+  l.forEach(function(a){w.appendChild(el('button',{type:'button',cls:'mini mono ver',text:(l.length>1?(l.indexOf(a)+1)+'. ':'')+'Ver '+a.n,onclick:function(){verAdjunto(x,a,di);}}));});
+  if(fotosOk&&l.length<MAXADJ){
+    var inp=selector(function(fs){
+      if(guardando)return;guardando=true;di('Preparando…');var nuevos=[];
+      prepararVarios(fs,MAXADJ-l.length,function(a){nuevos.push(a);},function(err){
+        if(!nuevos.length){guardando=false;di(err);return;}
+        guardarAdjuntos(x,nuevos).then(function(){guardando=false;if(!guardar()){di('No cabe más en este móvil.');return;}if(err)di(err);else refrescar();}).catch(function(){guardando=false;di('No he podido guardarlo. Puede que el móvil esté lleno.');});
+      });
+    });
+    w.appendChild(el('button',{type:'button',cls:'mini mono',text:l.length?'Adjuntar otro':'Adjuntar',onclick:function(){eligiendo=Date.now();inp.click();}}));w.appendChild(inp);
+  }
+  w.appendChild(msg);return w;
+}
+function verAdjunto(x,a,di){
+  leerFoto(a.k).then(function(d){
+    if(!d){di('Ese archivo ya no está en este móvil.');return;}
+    var img=d.indexOf('data:image')===0,tipo=img?'image/jpeg':'application/pdf',bin=atob(d.split(',')[1]),u=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    var blob=new Blob([u],{type:tipo}),file=null;try{file=new File([blob],a.n,{type:tipo});}catch(e){}
+    var q=el('button',{type:'button',cls:'mini mono',style:'color:var(--texto)',text:'Quitar este adjunto',onclick:function(){
+      if(!q.classList.contains('seguro')){q.classList.add('seguro');q.textContent='¿Seguro?';setTimeout(function(){if(q.isConnected){q.classList.remove('seguro');q.textContent='Quitar este adjunto';}},3000);return;}
+      x.adj=(x.adj||[]).filter(function(y){return y.k!==a.k;});guardar();quitarFoto(a.k).catch(function(){});cerrarHoja();refrescar();}});
+    abrirHoja([el('h1',{cls:'mono',style:'font-size:18px;margin:0;overflow-wrap:anywhere',text:a.n}),
+      img?el('img',{cls:'verimg',src:d,alt:a.n}):el('p',{cls:'sub',text:'Es un PDF. Ábrelo o guárdalo donde quieras.'}),
+      el('div',{cls:'fila-btn'},boton(img?'Compartir o guardar':'Abrir el PDF','',function(){
+        try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){navigator.share({files:[file]}).catch(function(){});return;}}catch(e){}
+        try{descargar(a.n,tipo,blob);}catch(e){}
+      }),boton('Cerrar','sec',cerrarHoja)),el('div',{style:'margin-top:16px'},q)]);
+  }).catch(function(){di('No he podido abrirlo.');});
 }
 function formSimple(campos,txtBoton,onOk,onErr){
   var f=el('form',{novalidate:true});
@@ -1594,7 +1679,7 @@ function descargar(nombre,tipo,texto){
 }
 function exportar(){
   if(!Object.keys(misFotos).length){exportarCon(null);return;}
-  todasLasFotos().then(exportarCon).catch(function(){msgOpc('No he podido leer tus fotos de Influ. La copia no se ha hecho.');});
+  todasLasFotos().then(exportarCon).catch(function(){msgOpc('No he podido leer tus fotos y adjuntos. La copia no se ha hecho.');});
 }
 function exportarCon(fotos){
   var copia=JSON.parse(JSON.stringify(DB));if(fotos)copia.fotosInflu=fotos;
@@ -1621,7 +1706,7 @@ function importar(){
       var o;try{o=JSON.parse(rd.result);}catch(e){o=null;}
       var ok=o&&typeof o==='object'&&LISTAS.every(function(k){return o[k]===undefined||Array.isArray(o[k]);});
       if(!ok){msgOpc('Ese archivo no parece una copia de Etiquetas.');return;}
-      var nuevo={v:2,copia:o.copia||0,aguacate:Number(o.aguacate)||0};LISTAS.forEach(function(k){nuevo[k]=o[k]||[];});
+      var nuevo={v:2,copia:o.copia||0,aguacate:Number(o.aguacate)||0};LISTAS.forEach(function(k){nuevo[k]=o[k]||[];});nuevo.medico=nuevo.medico.concat(deVacunas(o));
       confirmImport=nuevo;fotosImport=limpiarFotos(o.fotosInflu);refrescar();
     };
     rd.readAsText(file);
@@ -1635,10 +1720,10 @@ conocerTodo();
 dato('sinGuardar').hidden=guardaBien;
 ir('inicio');
 mostrarBloqueo();
-var ocultoDesde=0;
+var ocultoDesde=0; /* eligiendo: hacer una foto para adjuntar lleva más de un minuto */
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='hidden'){ocultoDesde=Date.now();return;}
-  if(!bloqueado&&ocultoDesde&&Date.now()-ocultoDesde>60000&&mostrarBloqueo())return;
+  if(!bloqueado&&ocultoDesde&&Date.now()-ocultoDesde>(Date.now()-eligiendo<300000?300000:60000)&&mostrarBloqueo())return;
   comprobarPendiente();
 });
 window.addEventListener('pageshow',comprobarPendiente);
