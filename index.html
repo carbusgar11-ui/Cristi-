@@ -454,7 +454,7 @@ function textoVence(d,vence){
 function instalada(){try{return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){return false;}}
 function esIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
 function avisoInstalar(){
-  var pasos=esIOS()?['Abre esta página en Safari.','Pulsa Compartir (el cuadrado con la flecha).','Elige «Añadir a pantalla de inicio».']
+  var pasos=esIOS()?['Abre esta página en Safari.','Pulsa Compartir (el cuadrado con la flecha). Si no lo ves, está dentro de los tres puntos •••.','Baja, elige «Añadir a pantalla de inicio» y pulsa Añadir.']
     :['Pulsa el menú ⋮ del navegador.','Elige «Instalar app» o «Añadir a pantalla de inicio».'];
   var ol=el('ol');pasos.forEach(function(t){ol.appendChild(el('li',{text:t}));});
   return el('div',{cls:'aviso-fijo',role:'note'},el('strong',{text:'Instálala en la pantalla de inicio'}),
