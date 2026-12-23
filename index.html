@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Etiquetas</title>
-<meta name="claude:search" content="App para el móvil con etiquetas de papel con la esquina cortada y un agujero, sobre fondo carbón. Tiene una sorpresa para cada día (frase bonita, chiste malo, dato curioso, teoría de la conspiración inventada o la ecuación de Dirac), notas con buscador, buscador de vuelos, trenes, buses y coche compartido, buscador de ropa en diez tiendas, una guía con álbum propio y 300 trucos de fotografía para iPhone, la mayoría con foto de ejemplo, un minijuego llamado «El aguacate dramático» y un apartado para apuntar cuentas, ahorro, facturas, contratos, financiaciones, citas médicas y documentos con sus adjuntos y avisos de fechas. Recuerda a un tablón de corcho en una noche de sofá.">
+<title>IN</title>
+<meta name="claude:search" content="IN, de INfluencer. App para el móvil con etiquetas de papel con la esquina cortada y un agujero, sobre fondo carbón. Tiene una sorpresa para cada día (frase bonita, chiste malo, dato curioso, teoría de la conspiración inventada o la ecuación de Dirac), notas con buscador, buscador de vuelos, trenes, buses y coche compartido, buscador de ropa en diez tiendas, una guía con álbum propio y 300 trucos de fotografía para iPhone, la mayoría con foto de ejemplo, un minijuego llamado «El aguacate dramático» y un apartado para apuntar cuentas, ahorro, facturas, contratos, financiaciones, citas médicas y documentos con sus adjuntos y avisos de fechas. Recuerda a un tablón de corcho en una noche de sofá.">
 
 <meta name="theme-color" content="#1F1B18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Etiquetas">
+<meta name="apple-mobile-web-app-title" content="IN">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -474,7 +474,7 @@ function numeroEdicion(){var d=hoyMedianoche(),i=new Date(d.getFullYear(),0,1);r
 function vInicio(c){
   var h=hoyMedianoche();
   c.appendChild(el('header',{cls:'cabecera-diario'},
-    el('div',{cls:'linea-sup mono'},el('span',{text:'Edición única · Nº '+numeroEdicion()}),
+    el('div',{cls:'linea-sup mono'},el('span',{text:'IN · Edición única · Nº\u00a0'+numeroEdicion()}),
       el('button',{type:'button',cls:'mono',text:'Seguridad',onclick:function(){ir('seguridad');}})),
     el('h1',{text:'Primera noticia'}),
     el('span',{cls:'fecha mono',text:fechaLarga()+' de '+h.getFullYear()})));
@@ -737,7 +737,7 @@ function biometriaDisponible(){
     return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function(){return false;});}catch(e){return Promise.resolve(false);}
 }
 function crearBiometria(){
-  return navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Etiquetas'},user:{id:rnd(16),name:'etiquetas',displayName:'Etiquetas'},
+  return navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'IN'},user:{id:rnd(16),name:'IN',displayName:'IN'},
     pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
     authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}})
     .then(function(c){return b64(c.rawId);});
@@ -792,7 +792,7 @@ function mostrarBloqueo(){
   var L=leerLock();if(!L)return false;
   bloqueado=true;cerrarHoja();
   var c=dato('bloqueoInt');vaciar(c);
-  c.appendChild(cabecera('Etiquetas'));
+  c.appendChild(cabecera('IN'));
   c.appendChild(el('p',{cls:'sub',text:'Cerrada con llave.'}));
   var m=el('p',{cls:'msg',role:'alert',hidden:true});
   function decir(t){m.textContent=t;m.hidden=false;}
@@ -944,7 +944,7 @@ function escIcs(t){return String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').re
 function detalleViaje(v){var d=MODOS[modoDe(v)].que+' de '+v.desde+' a '+v.a+'.';if(v.precio!=null)d+=' Precio visto: '+eur(v.precio)+'.';if(v.nota)d+=' '+v.nota+'.';return d+' Buscar otra vez: '+urlViaje(v);}
 function icsViaje(v){
   var fin=diaSiguiente(v.vuelta||v.ida),ahora=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
-  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Etiquetas//ES','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+v.id+'@etiquetas','DTSTAMP:'+ahora,
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//IN//ES','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+v.id+'@etiquetas','DTSTAMP:'+ahora,
     'DTSTART;VALUE=DATE:'+ymd(v.ida),'DTEND;VALUE=DATE:'+fin,'SUMMARY:'+escIcs('Viaje a '+v.a),'DESCRIPTION:'+escIcs(detalleViaje(v)),'END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n';
 }
 function urlGoogleCal(v){
@@ -952,7 +952,7 @@ function urlGoogleCal(v){
 }
 function icsAviso(o){
   var ahora=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
-  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Etiquetas//ES','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+o.id+'-'+ymd(o.fecha)+'@etiquetas','DTSTAMP:'+ahora,
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//IN//ES','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+o.id+'-'+ymd(o.fecha)+'@etiquetas','DTSTAMP:'+ahora,
     'DTSTART;VALUE=DATE:'+ymd(o.fecha),'DTEND;VALUE=DATE:'+diaSiguiente(o.fecha),'SUMMARY:'+escIcs(o.titulo),'DESCRIPTION:'+escIcs(o.detalle||''),
     'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+escIcs(o.titulo),'TRIGGER:-P'+(o.antes||1)+'D','END:VALARM',
     'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+escIcs(o.titulo),'TRIGGER:PT9H','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n';
@@ -971,7 +971,7 @@ function hojaAviso(o){
 var ANTES={facturas:3,contratos:30,financiaciones:7,medico:2,documentos:60};
 function botonCalendario(k,x,fecha,titulo){
   if(!parseFecha(fecha))return null;
-  return el('button',{type:'button',cls:'mini mono',text:'Al calendario',onclick:function(){hojaAviso({id:x.id,fecha:fecha,titulo:titulo,antes:ANTES[k],detalle:'Apuntado en la app Etiquetas.'});}});
+  return el('button',{type:'button',cls:'mini mono',text:'Al calendario',onclick:function(){hojaAviso({id:x.id,fecha:fecha,titulo:titulo,antes:ANTES[k],detalle:'Apuntado en la app IN.'});}});
 }
 function hojaCalendario(v){
   abrirHoja([
@@ -1723,12 +1723,12 @@ function exportar(){
 function exportarCon(fotos){
   var copia=JSON.parse(JSON.stringify(DB));if(fotos)copia.fotosInflu=fotos;
   var datos=JSON.stringify(copia);
-  var nombre='etiquetas-copia-'+new Date().toISOString().slice(0,10)+'.json';
+  var nombre='IN-copia-'+new Date().toISOString().slice(0,10)+'.json';
   var hecho=function(){DB.copia=Date.now();guardar();if(vistaActual==='seguridad')msgOpc('Copia preparada. Guárdala en Archivos o en tu nube.');else{avisoInicio='Copia preparada. Guárdala en Archivos o en tu nube.';refrescar();}};
   try{
     var file=new File([datos],nombre,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
-      navigator.share({files:[file],title:'Copia de Etiquetas'}).then(hecho).catch(function(e){
+      navigator.share({files:[file],title:'Copia de IN'}).then(hecho).catch(function(e){
         if(!e||e.name!=='NotAllowedError')return;
         try{descargar(nombre,'application/json',datos);hecho();}catch(x){msgOpc('No he podido preparar la copia en este navegador.');}
       });return;
@@ -1744,7 +1744,7 @@ function importar(){
     rd.onload=function(){
       var o;try{o=JSON.parse(rd.result);}catch(e){o=null;}
       var ok=o&&typeof o==='object'&&LISTAS.every(function(k){return o[k]===undefined||Array.isArray(o[k]);});
-      if(!ok){msgOpc('Ese archivo no parece una copia de Etiquetas.');return;}
+      if(!ok){msgOpc('Ese archivo no parece una copia de IN.');return;}
       var nuevo={v:2,copia:o.copia||0,aguacate:Number(o.aguacate)||0};LISTAS.forEach(function(k){nuevo[k]=o[k]||[];});nuevo.medico=nuevo.medico.concat(deVacunas(o));
       confirmImport=nuevo;fotosImport=limpiarFotos(o.fotosInflu);refrescar();
     };

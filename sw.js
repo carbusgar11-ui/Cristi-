@@ -1,4 +1,4 @@
-var V='etiquetas-v8';
+var V='etiquetas-v9';
 var FILES=['./','index.html','manifest.json','fonts.css','fonts/f1.woff2','fonts/f2.woff2','fonts/f3.woff2','fonts/f4.woff2','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(V).then(function(c){return c.addAll(FILES);}).then(function(){return self.skipWaiting();}));
