@@ -149,6 +149,8 @@ button{cursor:pointer}
 .estado.ya{background:var(--acento);color:var(--sobre);font-weight:700}
 .tiendas{display:flex;flex-direction:column;gap:10px;margin-top:18px}
 .tienda{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:0 16px;background:transparent;border:1px solid var(--linea);color:var(--texto);text-decoration:none;font-size:13px}
+.corte{font-size:13px;margin:28px 0 -6px;color:var(--acento)}
+.sub-caja{font-style:italic;font-size:15px}
 .tienda small{font-family:'Fraunces',Georgia,serif;text-transform:none;letter-spacing:0;font-style:italic;color:var(--suave);font-size:13px}
 .hoja{position:fixed;inset:0;background:var(--fondo);z-index:20;overflow:auto;padding:max(36px,env(safe-area-inset-top)) 24px 40px}
 .hoja .interior{max-width:480px;margin:0 auto}
@@ -903,6 +905,87 @@ function enlacesViaje(v){
   if(M.otra)pon(M.otra[0],'aquí lo escribes tú',M.otra[1]);
   return d;
 }
+/* comparador de vuelos, alojamiento y caja sorpresa */
+var AEROS='Madrid:MAD:España|Barcelona:BCN:España|Valencia:VLC:España|Alicante:ALC:España|Sevilla:SVQ:España|Málaga:AGP:España|Bilbao:BIO:España|Santiago de Compostela,Santiago:SCQ:España|A Coruña,La Coruña,Coruña:LCG:España|Vigo:VGO:España|Asturias,Oviedo,Gijón:OVD:España|Santander:SDR:España|San Sebastián,Donostia:EAS:España|Zaragoza:ZAZ:España|Valladolid:VLL:España|Murcia:RMU:España|Granada:GRX:España|Almería:LEI:España|Jerez,Jerez de la Frontera,Cádiz:XRY:España|Girona,Gerona:GRO:España|Reus,Tarragona:REU:España|Castellón:CDT:España|Pamplona:PNA:España|Palma,Palma de Mallorca,Mallorca:PMI:España|Ibiza:IBZ:España|Menorca,Mahón:MAH:España|Tenerife:TCI:España:TFS TFN|Gran Canaria,Las Palmas,Las Palmas de Gran Canaria:LPA:España|Lanzarote,Arrecife:ACE:España|Fuerteventura:FUE:España|La Palma:SPC:España|Lisboa:LIS:Portugal|Oporto,Porto:OPO:Portugal|Faro:FAO:Portugal|Funchal,Madeira:FNC:Portugal|París:PAR:Francia:BVA ORY CDG|Marsella:MRS:Francia|Niza:NCE:Francia|Lyon:LYS:Francia|Toulouse:TLS:Francia|Burdeos:BOD:Francia|Nantes:NTE:Francia|Roma:ROM:Italia:CIA FCO|Milán:MIL:Italia:BGY MXP LIN|Bérgamo:BGY:Italia|Venecia:VCE:Italia:VCE TSF|Bolonia:BLQ:Italia|Florencia:FLR:Italia|Pisa:PSA:Italia|Nápoles:NAP:Italia|Turín:TRN:Italia|Verona:VRN:Italia|Bari:BRI:Italia|Palermo:PMO:Italia|Catania:CTA:Italia|Cagliari:CAG:Italia|Londres:LON:Reino Unido:STN LTN LGW|Mánchester,Manchester:MAN:Reino Unido|Edimburgo:EDI:Reino Unido|Bristol:BRS:Reino Unido|Birmingham:BHX:Reino Unido|Liverpool:LPL:Reino Unido|Dublín:DUB:Irlanda|Cork:ORK:Irlanda|Shannon:SNN:Irlanda|Ámsterdam:AMS:Países Bajos|Eindhoven:EIN:Países Bajos|Bruselas:BRU:Bélgica:CRL BRU|Luxemburgo:LUX:Luxemburgo|Berlín:BER:Alemania|Múnich:MUC:Alemania|Fráncfort,Frankfurt:FRA:Alemania:FRA HHN|Hamburgo:HAM:Alemania|Colonia:CGN:Alemania|Zúrich:ZRH:Suiza|Ginebra:GVA:Suiza|Basilea:BSL:Suiza|Viena:VIE:Austria|Praga:PRG:República Checa|Budapest:BUD:Hungría|Varsovia:WAW:Polonia:WMI WAW|Cracovia:KRK:Polonia|Breslavia:WRO:Polonia|Gdansk:GDN:Polonia|Copenhague:CPH:Dinamarca|Estocolmo:STO:Suecia:ARN|Oslo:OSL:Noruega:OSL TRF|Helsinki:HEL:Finlandia|Riga:RIX:Letonia|Vilna:VNO:Lituania|Tallin:TLL:Estonia|Atenas:ATH:Grecia|Santorini:JTR:Grecia|Salónica:SKG:Grecia|Dubrovnik:DBV:Croacia|Split:SPU:Croacia|Zagreb:ZAG:Croacia|Malta:MLA:Malta|Sofía:SOF:Bulgaria|Bucarest:BUH:Rumanía:OTP|Estambul:IST:Turquía|Marrakech:RAK:Marruecos|Tánger:TNG:Marruecos|Fez:FEZ:Marruecos|Agadir:AGA:Marruecos|Reikiavik:REK:Islandia|Nueva York:NYC:Estados Unidos|Miami:MIA:Estados Unidos|Cancún:CUN:México|Tokio:TYO:Japón|Bangkok:BKK:Tailandia'.split('|').map(function(t){var x=t.split(':'),n=x[0].split(',');return {n:n[0],k:n.map(llano),c:x[1],p:x[2],r:(x[3]||x[1]).split(' ')};});
+function llano(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
+function aero(t){var q=llano(t);if(!q)return null;return AEROS.filter(function(x){return x.k.indexOf(q)>=0||llano(x.c)===q||x.k[0]+', '+llano(x.p)===q||x.r.map(llano).indexOf(q)>=0;})[0]||null;}
+function codDestino(v){var a=aero(v.a);return a?a.c:(v.ia||'');}
+function paisDe(v){var a=aero(v.a);return v.pais||(a?a.p:'');}
+function urlKayak(v){var o=aero(v.desde),d=codDestino(v);return o&&d?'https://www.kayak.es/flights/'+o.c+'-'+d+'/'+v.ida+(v.vuelta?'/'+v.vuelta:'')+'?sort=price_a':'';}
+function urlKayakTodo(o,ida,vuelta){return 'https://www.kayak.es/explore/'+o+'-anywhere/'+ymd(ida)+','+ymd(vuelta);}
+function urlRyanair(o,d,ida,vuelta){return 'https://www.ryanair.com/es/es/trip/flights/select?adults=1&teens=0&children=0&infants=0&dateOut='+ida+'&dateIn='+(vuelta||'')+'&isConnectedFlight=false&discount=0&promoCode=&isReturn='+!!vuelta+'&originIata='+o+'&destinationIata='+d;}
+function urlBooking(v){return 'https://www.booking.com/searchresults.es.html?ss='+encodeURIComponent(v.a+(paisDe(v)&&v.a.indexOf(',')<0?', '+paisDe(v):''))+'&checkin='+v.ida+'&checkout='+v.vuelta+'&group_adults=1&no_rooms=1&selected_currency=EUR&order=price';}
+function urlAirbnb(v){var l=v.a.indexOf(',')<0&&paisDe(v)?v.a+'--'+paisDe(v):v.a.replace(/\s*,\s*/g,'--');return 'https://www.airbnb.es/s/'+encodeURIComponent(l)+'/homes?checkin='+v.ida+'&checkout='+v.vuelta+'&adults=1';}
+function hayNoches(v){return !!v.vuelta&&v.vuelta>v.ida;}
+function filaWeb(t,sm,h){return el('a',{cls:'tienda mono',href:h,target:'_blank',rel:'noopener',text:t},el('small',{text:sm}));}
+/* Sin «limit» a propósito: con él, Ryanair no devuelve los más baratos. */
+/* Ryanair publica sus precios mínimos y deja leerlos desde el navegador. No es un acuerdo: si un día falla, quedan los enlaces. */
+var tarifasVistas={};
+function tarifas(o,ida,vuelta){
+  var k=o+ida+vuelta;if(tarifasVistas[k])return tarifasVistas[k];
+  var u='https://services-api.ryanair.com/farfnd/v4/'+(vuelta?'roundTripFares':'oneWayFares')+'?departureAirportIataCode='+o+'&outboundDepartureDateFrom='+ida+'&outboundDepartureDateTo='+ida+
+    (vuelta?'&inboundDepartureDateFrom='+vuelta+'&inboundDepartureDateTo='+vuelta:'')+'&currency=EUR&market=es-es&language=es';
+  var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort();},12000);
+  var pr=fetch(u,ac?{signal:ac.signal,credentials:'omit'}:{credentials:'omit'}).then(function(x){if(!x.ok)throw new Error(x.status);return x.json();}).then(function(j){
+    clearTimeout(tm);
+    return (j.fares||[]).map(function(f){
+      var s=f.outbound||{},b=f.inbound,d=s.arrivalAirport||{},pz=(f.summary&&f.summary.price)||s.price||{};
+      return {ia:d.iataCode,a:(d.city&&d.city.name)||d.name,pais:d.countryName||'',precio:Number(pz.value),eur:!pz.currencyCode||pz.currencyCode==='EUR',ho:String(s.departureDate||'').slice(11,16),hb:b?String(b.departureDate||'').slice(11,16):''};
+    }).filter(function(x){return x.ia&&x.a&&x.precio>0&&x.eur;}).sort(function(x,y){return x.precio-y.precio;});
+  });
+  tarifasVistas[k]=pr;pr.catch(function(){clearTimeout(tm);delete tarifasVistas[k];});return pr;
+}
+function comparador(v){
+  var d=el('div',{cls:'tiendas'}),k=urlKayak(v),o=aero(v.desde),a=aero(v.a),cod=a?a.r:(v.ia?[v.ia]:[]);
+  if(k)d.appendChild(filaWeb('Kayak','compara, de barato a caro',k));
+  if(o&&cod.length&&window.fetch){
+    var fr=filaWeb('Ryanair','mirando el precio…',urlRyanair(o.r[0],cod[0],v.ida,v.vuelta)),sm=fr.querySelector('small');d.appendChild(fr);
+    tarifas(o.r[0],v.ida,v.vuelta).then(function(l){var t=l.filter(function(x){return cod.indexOf(x.ia)>=0;})[0];
+      if(t){sm.textContent=eur(t.precio)+(v.vuelta?' ida y vuelta':' solo ida');fr.href=urlRyanair(o.r[0],t.ia,v.ida,v.vuelta);}else sm.textContent='ese día, nada directo';
+    }).catch(function(){sm.textContent='míralo allí';});
+  }else d.appendChild(filaWeb('Ryanair','aquí lo escribes tú','https://www.ryanair.com/es/es'));
+  d.appendChild(filaWeb('Vueling','aquí lo escribes tú','https://www.vueling.com/es'));
+  d.appendChild(filaWeb('eDreams','aquí lo escribes tú','https://www.edreams.es/vuelos/'));
+  return d;
+}
+function alojamiento(v){return el('div',{cls:'tiendas'},filaWeb('Booking','de barato a caro',urlBooking(v)),filaWeb('Airbnb','casas y habitaciones',urlAirbnb(v)));}
+function hojaDormir(v){
+  abrirHoja([el('h1',{cls:'mono',style:'font-size:20px;margin:0',text:'Dormir en '+v.a}),el('p',{cls:'sub',text:fechaCorta(v.ida)+' → '+fechaCorta(v.vuelta)+', para una persona. Si vais más, lo cambias allí.'}),
+    alojamiento(v),el('div',{cls:'fila-btn'},boton('Cerrar','sec',cerrarHoja))]);
+}
+function hoyISO(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function errorViaje(t){var e=dato('errV');e.textContent=t;e.hidden=!t;return null;}
+function pedirCaja(){
+  var de=dato('vd').value.trim(),ida=dato('vi').value,vuelta=dato('vv').value;
+  if(!de||!ida||!vuelta)return errorViaje('Para la caja necesito desde dónde, la ida y la vuelta. El destino es cosa mía.');
+  if(ida<hoyISO())return errorViaje('Esa ida ya pasó. La caja sorprende, pero no viaja en el tiempo.');
+  if(vuelta<=ida)return errorViaje('La vuelta tiene que ser después de la ida.');
+  errorViaje('');abrirCaja(de,ida,vuelta);
+}
+var MOTES=['Lo más barato que he encontrado.','La segunda más barata. Exigente, me gusta.','La tercera. Aún sin arruinarnos.'];
+function abrirCaja(de,ida,vuelta){
+  var o=aero(de),z=el('div',{'aria-live':'polite',style:'margin-top:22px'}),n=0,cajas=[];
+  if(o)de=o.n;
+  function todas(){return o?el('div',{cls:'tiendas'},filaWeb('Kayak','todas, a cualquier sitio',urlKayakTodo(o.c,ida,vuelta))):null;}
+  function vacia(t,q){vaciar(z);z.appendChild(aviso(t,q));var m=todas();if(m)z.appendChild(m);z.appendChild(el('div',{cls:'fila-btn'},boton('Cerrar','sec',cerrarHoja)));}
+  function pinta(){
+    var x=cajas[n%cajas.length],i=n%cajas.length;vaciar(z);
+    z.appendChild(etiqueta('caja'+n+x.ia+ida,[el('span',{cls:'mono rotulo',text:'Te toca'}),el('h2',{text:x.a+(x.pais&&x.pais!==x.a?', '+x.pais:'')}),el('p',{cls:'grande',text:eur(x.precio)}),
+      el('p',{text:'Ida y vuelta con Ryanair, una persona.'+(x.ho&&x.hb?' Sales a las '+x.ho+' y vuelves a las '+x.hb+'.':'')}),el('p',{cls:'sub-caja',text:MOTES[i]||'La número '+(i+1)+' de '+cajas.length+'.'}),el('div',{style:'height:14px'})]));
+    z.appendChild(el('div',{cls:'fila-btn'},boton('Me lo quedo','',function(){abrirHojaVuelo({desde:de,a:x.a,ida:ida,vuelta:vuelta,modo:'avion',ia:x.ia,pais:x.pais,visto:x.precio});}),
+      cajas.length>1?boton('Otra caja','sec',function(){n++;pinta();}):null));
+    z.appendChild(el('p',{cls:'sub',text:'Yo solo veo los precios de Ryanair, sin maleta grande. Mira si otra compañía lo mejora:'}));
+    z.appendChild(todas());z.appendChild(el('div',{cls:'fila-btn'},boton('Cerrar','sec',cerrarHoja)));
+  }
+  abrirHoja([el('h1',{cls:'mono',style:'font-size:20px;margin:0',text:'Caja sorpresa'}),el('p',{cls:'sub',text:'Desde '+de+' · '+fechaCorta(ida)+' → '+fechaCorta(vuelta)}),z]);
+  if(!o){vacia('No tengo el aeropuerto de '+de+'.','Prueba con la ciudad grande que te quede más cerca.');return;}
+  if(!window.fetch){vacia('Este navegador no me deja mirar precios.','Kayak sí te los enseña.');return;}
+  z.appendChild(el('p',{cls:'sub',text:'Agitando la caja…'}));
+  tarifas(o.r[0],ida,vuelta).then(function(l){
+    var ya={};cajas=l.filter(function(x){if(ya[x.a])return false;ya[x.a]=1;return true;});
+    if(!cajas.length)vacia('Ryanair no tiene ida y vuelta desde '+de+' esos días.','Aquí abajo están las demás compañías.');else pinta();
+  }).catch(function(){vacia('No he podido mirar los precios.','Puede ser la conexión. Kayak te enseña lo mismo por su cuenta.');});
+}
 function vVuelos(c){
   c.appendChild(cabecera('Fly Maktub',DB.vuelos.length?(DB.vuelos.length===1?'1 guardado':DB.vuelos.length+' guardados'):''));
   c.appendChild(el('p',{cls:'sub',text:'Dime a dónde y yo te abro el buscador ya rellenado.'}));
@@ -917,7 +1000,8 @@ function vVuelos(c){
     campo('vi','Ida',{type:'date'}),
     campo('vv','Vuelta (si hay)',{type:'date'})));
   f.appendChild(el('p',{cls:'error',id:'errV',role:'alert',hidden:true,text:'Sin origen, destino e ida no hay viaje que buscar.'}));
-  f.appendChild(el('div',{cls:'fila-btn'},boton('A ver qué cae','',null,'submit')));
+  f.appendChild(el('div',{cls:'fila-btn'},boton('A ver qué cae','',null,'submit'),boton('Caja sorpresa','sec',pedirCaja)));
+  f.appendChild(el('p',{cls:'sub',text:'¿Sin destino? Pon desde dónde y las dos fechas. La caja elige el viaje más barato que encuentre.'}));
   f.addEventListener('submit',function(e){
     e.preventDefault();var v=leerVuelo();if(!v)return;
     abrirHojaVuelo(v);
@@ -934,6 +1018,7 @@ function vVuelos(c){
       v.nota?el('p',{text:v.nota}):null,
       el('div',{cls:'pie'},
         el('a',{cls:'mini mono',href:urlViaje(v),target:'_blank',rel:'noopener',text:'Abrir otra vez'}),
+        hayNoches(v)?el('button',{type:'button',cls:'mini mono',text:'Dónde dormir',onclick:function(){hojaDormir(v);}}):null,
         el('button',{type:'button',cls:'mini mono',text:'Al calendario',onclick:function(){hojaCalendario(v);}}),
         soltarBtn(function(){DB.vuelos=DB.vuelos.filter(function(x){return x.id!==v.id;});guardar();refrescar();},'el viaje a '+v.a))]));
   });
@@ -985,7 +1070,7 @@ function hojaCalendario(v){
 }
 function leerVuelo(){
   var v={desde:dato('vd').value.trim(),a:dato('va').value.trim(),ida:dato('vi').value,vuelta:dato('vv').value,modo:modoViaje};
-  if(!v.desde||!v.a||!v.ida){dato('errV').hidden=false;return null;}
+  if(!v.desde||!v.a||!v.ida)return errorViaje('Sin origen, destino e ida no hay viaje que buscar.');
   dato('errV').hidden=true;return v;
 }
 function abrirHojaVuelo(v){
@@ -993,14 +1078,16 @@ function abrirHojaVuelo(v){
   f.appendChild(el('h1',{cls:'mono',style:'font-size:20px;margin:0',text:v.desde+' → '+v.a}));
   f.appendChild(el('p',{cls:'sub',text:fechaCorta(v.ida)+(v.vuelta?' · vuelta '+fechaCorta(v.vuelta):'')}));
   if(modoDe(v)!=='avion')f.appendChild(enlacesViaje(v));
-  else f.appendChild(el('div',{cls:'fila-btn'},el('a',{cls:'btn mono grande',href:urlVuelos(v),target:'_blank',rel:'noopener',text:'Buscar en Google Flights'})));
+  else [el('div',{cls:'fila-btn'},el('a',{cls:'btn mono grande',href:urlVuelos(v),target:'_blank',rel:'noopener',text:'Buscar en Google Flights'})),el('h2',{cls:'mono corte',text:'Compara el vuelo'}),comparador(v)].forEach(function(n){f.appendChild(n);});
+  f.appendChild(el('h2',{cls:'mono corte',text:'Dónde dormir'}));
+  f.appendChild(hayNoches(v)?alojamiento(v):el('p',{cls:'sub',text:'Pon la fecha de vuelta y te busco también alojamiento.'}));
   f.appendChild(el('p',{cls:'sub',text:'Si te gusta alguno, guárdalo aquí. El precio es opcional.'}));
-  f.appendChild(campo('vp','Precio visto (€)',{type:'text',inputmode:'decimal',placeholder:'89,90',autocomplete:'off'}));
+  f.appendChild(campo('vp','Precio visto (€)',{type:'text',inputmode:'decimal',placeholder:'89,90',autocomplete:'off',value:v.visto?String(v.visto.toFixed(2)).replace('.',','):''}));
   f.appendChild(campo('vn','Nota',{type:'text',placeholder:MODOS[modoDe(v)].nota,autocomplete:'off',maxlength:'140'}));
   f.appendChild(el('div',{cls:'fila-btn'},boton('Guardar este viaje','',null,'submit'),boton('Cerrar','sec',cerrarHoja)));
   f.addEventListener('submit',function(e){
     e.preventDefault();
-    DB.vuelos.unshift({id:uid(),modo:modoDe(v),desde:v.desde,a:v.a,ida:v.ida,vuelta:v.vuelta,precio:num(dato('vp').value),nota:dato('vn').value.trim(),creada:Date.now()});
+    DB.vuelos.unshift({id:uid(),modo:modoDe(v),ia:v.ia||'',pais:paisDe(v),desde:v.desde,a:v.a,ida:v.ida,vuelta:v.vuelta,precio:num(dato('vp').value),nota:dato('vn').value.trim(),creada:Date.now()});
     guardar();cerrarHoja();ir('vuelos');
   });
   abrirHoja([f]);
